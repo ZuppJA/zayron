@@ -267,6 +267,17 @@ alter table public.seller_chats enable row level security;
 alter table public.seller_chat_participants enable row level security;
 alter table public.seller_chat_messages enable row level security;
 
+-- GRANTs: sem eles o RLS sozinho não libera nada. O papel anon (visitante
+-- sem login) precisa de SELECT nas tabelas para ler o catálogo; o papel
+-- authenticated precisa de INSERT/UPDATE/DELETE (o RLS limita cada operação
+-- às políticas abaixo). Sem este bloco o site mostra "permission denied
+-- for table categories".
+grant usage on schema public to anon, authenticated;
+grant select on all tables in schema public to anon, authenticated;
+grant insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
+grant execute on all functions in schema public to anon, authenticated;
+
 -- catálogo: leitura para todos, escrita para autenticados
 drop policy if exists "categories_read_all" on public.categories;
 create policy "categories_read_all" on public.categories for select using (true);
