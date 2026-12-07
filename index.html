@@ -669,6 +669,21 @@ html[data-theme="dark"] .chat-claim-row-button{color:#fff}
   .chat-message.mine:focus-within .chat-message-actions{opacity:1!important;pointer-events:auto!important;visibility:visible}
 }
 </style>
+<style>
+/* Hover-fix 2026-12-07 — botão "..." da mensagem no desktop (mouse):
+   o botão fica 8px fora da bolha; sem ponte, o hover some no vão antes
+   do clique. A ponte invisível (::before) cobre o vão e o seletor inclui
+   :hover no próprio botão, então ele fica visível até o clique. */
+@media (hover:hover) and (pointer:fine){
+  .chat-message-actions::before{content:'';position:absolute;top:-4px;bottom:-4px;width:12px;pointer-events:auto}
+  .chat-message .chat-message-actions::before{right:100%}
+  .chat-message.mine .chat-message-actions::before{left:100%;right:auto}
+  .chat-message:hover .chat-message-actions,
+  .chat-message:focus-within .chat-message-actions,
+  .chat-message-actions:hover,
+  .chat-message-actions:focus-visible{opacity:1!important;pointer-events:auto!important;visibility:visible}
+}
+</style>
 
 <style>
 /* V1.0.0 — confirmação de e-mail com página de marca */
