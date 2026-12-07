@@ -653,6 +653,7 @@ html[data-theme="dark"] .chat-claim-row-button{color:#fff}
 .chat-message-menu-portal.open-down{transform-origin:left top}
 .chat-message-menu-portal.open-up{transform-origin:left bottom}
 .chat-message-menu-portal.open-left{transform-origin:right top}
+.chat-message-menu-portal.open-sheet{transform-origin:center bottom}
 .chat-message-menu-loading{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;box-sizing:border-box;padding:10px 11px;color:var(--muted);font-size:.8rem;font-weight:700;line-height:1.25;cursor:default;user-select:none}.chat-message-menu-empty{display:flex;align-items:center;gap:9px;width:100%;box-sizing:border-box;padding:10px 11px;color:var(--muted);font-size:.8rem;font-weight:700;line-height:1.25;cursor:default;user-select:none}
 .chat-message-menu-empty .icon{width:17px;height:17px;flex:none}
 </style>
@@ -1781,13 +1782,15 @@ function positionChatMessageMenu(id){
  const menuHeight=Math.min(menuRect.height||90,Math.max(1,safeBottom-safeTop));
  const mobile=window.matchMedia?.('(hover:none), (pointer:coarse)')?.matches || window.matchMedia?.('(max-width:880px) and (orientation:portrait), (max-width:600px)')?.matches;
  let left,top;
- menu.classList.remove('open-right','open-down','open-up');
+ menu.classList.remove('open-right','open-down','open-up','open-left','open-sheet');
  if(mobile){
-   left=Math.min(Math.max(anchorRect.right-menuWidth,safeLeft),Math.max(safeLeft,safeRight-menuWidth));
-   const downTop=anchorRect.bottom+gap,upTop=anchorRect.top-gap-menuHeight;
-   if(downTop+menuHeight<=safeBottom)top=downTop;
-   else if(upTop>=safeTop){top=upTop;menu.classList.add('open-up')}
-   else{top=Math.max(safeTop,safeBottom-menuHeight);menu.classList.add('open-up')}
+   menu.classList.add('open-sheet');
+   const sheetWidth=Math.max(120,safeRight-safeLeft);
+   menu.style.width=`${Math.round(sheetWidth)}px`;
+   menu.style.maxWidth='none';
+   const sheetHeight=menu.getBoundingClientRect().height||menuHeight||90;
+   left=safeLeft;
+   top=Math.max(safeTop,safeBottom-Math.min(sheetHeight,Math.max(1,safeBottom-safeTop)));
  }else{
    const isMine=article.classList.contains('mine');
    const leftLeft=anchorRect.left-gap-menuWidth;
