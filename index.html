@@ -652,6 +652,7 @@ html[data-theme="dark"] .chat-claim-row-button{color:#fff}
 .chat-message-menu-portal.open-right{transform-origin:left top}
 .chat-message-menu-portal.open-down{transform-origin:left top}
 .chat-message-menu-portal.open-up{transform-origin:left bottom}
+.chat-message-menu-portal.open-left{transform-origin:right top}
 .chat-message-menu-loading{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;box-sizing:border-box;padding:10px 11px;color:var(--muted);font-size:.8rem;font-weight:700;line-height:1.25;cursor:default;user-select:none}.chat-message-menu-empty{display:flex;align-items:center;gap:9px;width:100%;box-sizing:border-box;padding:10px 11px;color:var(--muted);font-size:.8rem;font-weight:700;line-height:1.25;cursor:default;user-select:none}
 .chat-message-menu-empty .icon{width:17px;height:17px;flex:none}
 </style>
@@ -1788,16 +1789,24 @@ function positionChatMessageMenu(id){
    else if(upTop>=safeTop){top=upTop;menu.classList.add('open-up')}
    else{top=Math.max(safeTop,safeBottom-menuHeight);menu.classList.add('open-up')}
  }else{
-   const rightLeft=anchorRect.right+gap;
-   if(rightLeft+menuWidth<=safeRight){
-     left=rightLeft;
+   const isMine=article.classList.contains('mine');
+   const leftLeft=anchorRect.left-gap-menuWidth;
+   if(isMine&&leftLeft>=safeLeft){
+     left=leftLeft;
      top=Math.min(Math.max(anchorRect.top,safeTop),Math.max(safeTop,safeBottom-menuHeight));
-     menu.classList.add('open-right');
+     menu.classList.add('open-left');
    }else{
-     left=Math.min(Math.max(anchorRect.left,safeLeft),Math.max(safeLeft,safeRight-menuWidth));
-     const downTop=anchorRect.bottom+gap;
-     top=Math.min(Math.max(downTop,safeTop),Math.max(safeTop,safeBottom-menuHeight));
-     menu.classList.add('open-down');
+     const rightLeft=anchorRect.right+gap;
+     if(rightLeft+menuWidth<=safeRight){
+       left=rightLeft;
+       top=Math.min(Math.max(anchorRect.top,safeTop),Math.max(safeTop,safeBottom-menuHeight));
+       menu.classList.add('open-right');
+     }else{
+       left=Math.min(Math.max(anchorRect.left,safeLeft),Math.max(safeLeft,safeRight-menuWidth));
+       const downTop=anchorRect.bottom+gap;
+       top=Math.min(Math.max(downTop,safeTop),Math.max(safeTop,safeBottom-menuHeight));
+       menu.classList.add('open-down');
+     }
    }
  }
  menu.style.left=`${Math.round(left)}px`;
@@ -3357,8 +3366,11 @@ loadSupabaseLibrary().then(()=>{initSupabase();return bootstrap()}).then(()=>{
   console.error(err);
   $('app').innerHTML=header()+`<main class="container"><div class="panel connection-error"><div class="empty"><div class="empty-icon">${icon('craft','lg')}</div><h2>Não foi possível iniciar a conexão</h2><p>${esc(err?.message||'Verifique a internet e tente novamente.')}</p><button class="primary" onclick="location.reload()">Tentar novamente</button></div></div></main><footer>© 2026 ZAYRON · Loja de variedades de luxo</footer>`;
 });
-window.addEventListener('keydown',event=>{if(event.key==='Escape'&&state.modal?.type==='sellerFilters'){event.preventDefault();closeSellerFilterSheet();}});
+window.addEventListener('keydown',event=>{if(event.key==='Escape'&&state.modal?.type==='sellerFilters'){event.preventDefault();closeSellerFilterSheet();}else if(event.key==='Escape'&&(state.chatMessageMenuId||state.chatMenuOpen||state.chatFilterMenuOpen)){event.preventDefault();closeChatFloatingMenus();}});
 document.addEventListener('pointerdown',handleChatOutsidePointer,true);
+function repositionChatMessageMenu(){if(!state.chatMessageMenuId)return;requestAnimationFrame(()=>{if(state.chatMessageMenuId)positionChatMessageMenu(state.chatMessageMenuId);});}
+document.addEventListener('scroll',repositionChatMessageMenu,{capture:true,passive:true});
+window.addEventListener('resize',repositionChatMessageMenu,{passive:true});
 window.addEventListener('focus',()=>verifyAccountOnReturn());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')verifyAccountOnReturn();});
 setInterval(()=>{if(document.visibilityState==='visible')verifyAccountOnReturn();},30000);
