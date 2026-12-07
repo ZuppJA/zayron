@@ -640,8 +640,8 @@ html[data-theme="dark"] .chat-claim-row-button{color:#fff}
 @media ((max-width:880px) and (orientation:portrait)), (max-width:600px){
   .chat-message{max-width:86%}
   .chat-message-line{gap:6px;align-items:flex-start}
-  .chat-message-actions{position:absolute;left:auto;right:-34px;opacity:1!important;pointer-events:auto!important;visibility:visible!important;transform:none}
-  .chat-message.mine .chat-message-actions{position:absolute;left:-34px;right:auto;opacity:1!important;pointer-events:auto!important;visibility:visible!important;transform:none}
+  .chat-message-actions{position:absolute;left:auto;right:-34px;transform:none}
+  .chat-message.mine .chat-message-actions{position:absolute;left:-34px;right:auto;transform:none}
   .chat-message-menu,
   .chat-message.mine .chat-message-menu{left:auto;right:0;top:calc(100% + 5px)}
 }
@@ -653,39 +653,18 @@ html[data-theme="dark"] .chat-claim-row-button{color:#fff}
 .chat-message-menu-portal.open-down{transform-origin:left top}
 .chat-message-menu-portal.open-up{transform-origin:left bottom}
 .chat-message-menu-portal.open-left{transform-origin:right top}
-.chat-message-menu-portal.open-sheet{transform-origin:center bottom}
 .chat-message-menu-loading{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;box-sizing:border-box;padding:10px 11px;color:var(--muted);font-size:.8rem;font-weight:700;line-height:1.25;cursor:default;user-select:none}.chat-message-menu-empty{display:flex;align-items:center;gap:9px;width:100%;box-sizing:border-box;padding:10px 11px;color:var(--muted);font-size:.8rem;font-weight:700;line-height:1.25;cursor:default;user-select:none}
 .chat-message-menu-empty .icon{width:17px;height:17px;flex:none}
 </style>
 <style>
-/* V4.40.3 — ações do chat: hover no desktop e toque/long press no touch */
+/* V4.40.3 — ações do chat: o "..." aparece só ao clicar/tocar na mensagem (2026-12-07) */
 .chat-message.mine .chat-message-bubble{touch-action:pan-y;user-select:text;-webkit-user-select:text}
-.chat-message.mine .chat-message-actions{opacity:0!important;pointer-events:none!important;visibility:hidden}
-@media (hover:hover) and (pointer:fine){
-  .chat-message.mine:hover .chat-message-actions,
-  .chat-message.mine:focus-within .chat-message-actions{opacity:1!important;pointer-events:auto!important;visibility:visible}
-}
-@media (hover:none), (pointer:coarse){
-  .chat-message.mine .chat-message-actions,
-  .chat-message.mine:hover .chat-message-actions,
-  .chat-message.mine:focus-within .chat-message-actions{opacity:1!important;pointer-events:auto!important;visibility:visible}
-}
+.chat-message.mine .chat-message-actions{opacity:0!important;pointer-events:none!important}
+.chat-message.mine.show-actions .chat-message-actions,
+.chat-message.mine:focus-within .chat-message-actions,
+.chat-message.mine .chat-message-actions:focus-visible{opacity:1!important;pointer-events:auto!important;visibility:visible}
 </style>
-<style>
-/* Hover-fix 2026-12-07 — botão "..." da mensagem no desktop (mouse):
-   o botão fica 8px fora da bolha; sem ponte, o hover some no vão antes
-   do clique. A ponte invisível (::before) cobre o vão e o seletor inclui
-   :hover no próprio botão, então ele fica visível até o clique. */
-@media (hover:hover) and (pointer:fine){
-  .chat-message-actions::before{content:'';position:absolute;top:-4px;bottom:-4px;width:12px;pointer-events:auto}
-  .chat-message .chat-message-actions::before{right:100%}
-  .chat-message.mine .chat-message-actions::before{left:100%;right:auto}
-  .chat-message:hover .chat-message-actions,
-  .chat-message:focus-within .chat-message-actions,
-  .chat-message-actions:hover,
-  .chat-message-actions:focus-visible{opacity:1!important;pointer-events:auto!important;visibility:visible}
-}
-</style>
+
 
 <style>
 /* V1.0.0 — confirmação de e-mail com página de marca */
@@ -1742,7 +1721,7 @@ function chatMessageMenuMarkup(id,flags){
  const items=[];
  if(canEdit)items.push(`<button type="button" role="menuitem" onclick="beginChatMessageEdit('${id}')">${icon('edit','sm')}<span>Editar</span></button>`);
  if(canDelete)items.push(`<button type="button" role="menuitem" class="destructive" onclick="openChatConfirm('deleteMessage','${id}')">${icon('trash','sm')}<span>Excluir</span></button>`);
- if(resolved&&!items.length)items.push(`<div class="chat-message-menu-empty" role="menuitem" aria-disabled="true"><span>Sem opções para esta mensagem</span></div>`);
+ if(resolved&&!items.length)items.push(`<div class="chat-message-menu-empty" role="menuitem" aria-disabled="true"><span>Esta mensagem não pode mais ser editada ou excluída.</span></div>`);
  if(!resolved&&!failed)items.push(`<div class="chat-message-menu-loading" role="status" aria-live="polite">Carregando opções…</div>`);
  if(failed)items.push(`<div class="chat-message-menu-empty" role="menuitem" aria-disabled="true"><span>Não foi possível verificar as opções</span></div>`);
  return `<div class="chat-message-menu chat-message-menu-portal" role="menu" data-chat-message-menu="${esc(id)}">${items.join('')}</div>`;
@@ -1782,15 +1761,17 @@ function positionChatMessageMenu(id){
  const menuHeight=Math.min(menuRect.height||90,Math.max(1,safeBottom-safeTop));
  const mobile=window.matchMedia?.('(hover:none), (pointer:coarse)')?.matches || window.matchMedia?.('(max-width:880px) and (orientation:portrait), (max-width:600px)')?.matches;
  let left,top;
- menu.classList.remove('open-right','open-down','open-up','open-left','open-sheet');
+ menu.classList.remove('open-right','open-down','open-up','open-left');
  if(mobile){
-   menu.classList.add('open-sheet');
-   const sheetWidth=Math.max(120,safeRight-safeLeft);
-   menu.style.width=`${Math.round(sheetWidth)}px`;
-   menu.style.maxWidth='none';
-   const sheetHeight=menu.getBoundingClientRect().height||menuHeight||90;
-   left=safeLeft;
-   top=Math.max(safeTop,safeBottom-Math.min(sheetHeight,Math.max(1,safeBottom-safeTop)));
+   menu.style.width=`${Math.round(Math.min(200,safeRight-safeLeft))}px`;
+   menu.style.minWidth='160px';
+   const menuW=menu.getBoundingClientRect().width||menuWidth;
+   const menuH=menu.getBoundingClientRect().height||menuHeight||90;
+   left=Math.min(Math.max(anchorRect.right-menuW,safeLeft),Math.max(safeLeft,safeRight-menuW));
+   const downTop=anchorRect.bottom+gap,upTop=anchorRect.top-gap-menuH;
+   if(downTop+menuH<=safeBottom){top=downTop;menu.classList.add('open-down')}
+   else if(upTop>=safeTop){top=upTop;menu.classList.add('open-up')}
+   else{top=Math.max(safeTop,upTop);menu.classList.add('open-up')}
  }else{
    const isMine=article.classList.contains('mine');
    const leftLeft=anchorRect.left-gap-menuWidth;
@@ -1824,7 +1805,7 @@ async function openChatMessageMenu(event,id){
  state.chatMessageMenuRequestSerial=(Number(state.chatMessageMenuRequestSerial)||0)+1;
  const requestId=state.chatMessageMenuRequestSerial;
  state.chatMessageMenuId=same?null:id;
- if(same){removeChatMessageMenuDom();return;}
+ if(same){hideChatMessageActions();removeChatMessageMenuDom();return;}
 
  // Abre imediatamente. As permissões são calculadas de forma independente e substituem o conteúdo.
  delete (state.chatMessageActionFlags||{})[id];
@@ -1844,6 +1825,21 @@ async function openChatMessageMenu(event,id){
  }
 }
 let chatMessageTouchStart=null;
+let chatMessagePressMoved=false;
+function hideChatMessageActions(){document.querySelectorAll('.chat-message.show-actions').forEach(el=>el.classList.remove('show-actions'));}
+function revealChatMessageActions(event,id){
+ if(chatMessagePressMoved){chatMessagePressMoved=false;return;}
+ const article=document.querySelector(`.chat-message[data-chat-message-id="${CSS.escape(String(id))}"]`);
+ if(!article||!article.classList.contains('mine'))return;
+ hideChatMessageActions();
+ article.classList.add('show-actions');
+}
+function handleChatMessageActionsOutside(event){
+ const target=event.target;
+ if(!(target instanceof Element))return;
+ if(target.closest('.chat-message,.chat-message-menu-portal,.chat-message-actions'))return;
+ hideChatMessageActions();
+}
 function isTouchMessagePointer(event){
  const type=String(event?.pointerType||'').toLowerCase();
  return type==='touch'||type==='pen'||(window.matchMedia&&!window.matchMedia('(hover:hover) and (pointer:fine)').matches);
@@ -1854,13 +1850,14 @@ function pointerPoint(event){
 }
 function startChatMessagePress(event,id){
  if(!isTouchMessagePointer(event))return;
+ chatMessagePressMoved=false;
  const point=pointerPoint(event);
  chatMessageTouchStart={x:point.x,y:point.y,time:Date.now(),id,long:false};
  clearTimeout(chatMessagePressTimer);
  chatMessagePressTimer=setTimeout(()=>{
    if(chatMessageTouchStart?.id===id){
      chatMessageTouchStart.long=true;
-     openChatMessageMenu(null,id);
+     revealChatMessageActions(null,id);
    }
  },520);
 }
@@ -1868,7 +1865,7 @@ function moveChatMessagePress(event){
  const start=chatMessageTouchStart;if(!start)return;
  const point=pointerPoint(event);
  if(Math.hypot(point.x-start.x,point.y-start.y)>12){
-   clearTimeout(chatMessagePressTimer);chatMessagePressTimer=null;chatMessageTouchStart=null;
+   clearTimeout(chatMessagePressTimer);chatMessagePressTimer=null;chatMessageTouchStart=null;chatMessagePressMoved=true;
  }
 }
 function cancelChatMessagePress(event){
@@ -1876,7 +1873,7 @@ function cancelChatMessagePress(event){
  const start=chatMessageTouchStart;if(!start)return;
  const point=pointerPoint(event);
  const moved=Math.hypot(point.x-start.x,point.y-start.y)>12;
- if(!start.long&&!moved&&start.id)openChatMessageMenu(null,start.id);
+ if(!start.long&&!moved&&start.id)revealChatMessageActions(null,start.id);
  chatMessageTouchStart=null;
 }
 function beginChatMessageEdit(id){state.chatMessageMenuId=null;state.chatEditingMessageId=id;render();requestAnimationFrame(()=>{const el=$(`chatEdit_${id}`);if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}})}
@@ -2225,8 +2222,8 @@ function chatMessageBubble(m){
  const stamp=pending?'Enviando…':formatChatFullDate(m.created_at);
  const perms=state.chatMessageActionFlags?.[m.id]||{can_edit:false,can_delete:false};
  const actions=mine&&!deleted&&!pending?`<button type="button" class="chat-message-actions" onclick="openChatMessageMenu(event,'${m.id}')" aria-label="Ações da mensagem" aria-haspopup="menu" aria-expanded="${state.chatMessageMenuId===m.id?'true':'false'}">${icon('more')}</button>`:'';
- const touchHandlers=mine&&!deleted&&!pending?`onpointerdown="startChatMessagePress(event,'${m.id}')" onpointermove="moveChatMessagePress(event)" onpointerup="cancelChatMessagePress(event)" onpointercancel="cancelChatMessagePress(event)"`:'';
- const bubbleHtml=`<div class="chat-message-bubble" ${touchHandlers}><div class="chat-message-meta"><span>${esc(chatSenderLabel(m))}</span><time datetime="${esc(m.created_at)}">${esc(stamp)}</time></div><div class="chat-message-content">${deleted?`<span class="chat-deleted-label">${icon('trash','xs')}Mensagem excluída</span>`:esc(m.message||'')}</div>${m.edited_at&&!deleted&&!pending?`<span class="chat-edited">editada</span>`:''}</div>`;
+ const bubbleHandlers=mine&&!deleted&&!pending?`onpointerdown="startChatMessagePress(event,'${m.id}')" onpointermove="moveChatMessagePress(event)" onpointerup="cancelChatMessagePress(event)" onpointercancel="cancelChatMessagePress(event)" onclick="revealChatMessageActions(event,'${m.id}')"`:'';
+ const bubbleHtml=`<div class="chat-message-bubble" ${bubbleHandlers}><div class="chat-message-meta"><span>${esc(chatSenderLabel(m))}</span><time datetime="${esc(m.created_at)}">${esc(stamp)}</time></div><div class="chat-message-content">${deleted?`<span class="chat-deleted-label">${icon('trash','xs')}Mensagem excluída</span>`:esc(m.message||'')}</div>${m.edited_at&&!deleted&&!pending?`<span class="chat-edited">editada</span>`:''}</div>`;
  return `<article class="chat-message ${mine?'mine':''} ${m.sender_role==='admin'?'from-admin':''} ${deleted?'deleted':''} ${pending?'pending':''}" data-chat-message-id="${esc(m.id)}"><div class="chat-message-line">${mine?actions+bubbleHtml:bubbleHtml+actions}</div></article>`;
 }
 function sellerChatsPage(){
@@ -3369,8 +3366,9 @@ loadSupabaseLibrary().then(()=>{initSupabase();return bootstrap()}).then(()=>{
   console.error(err);
   $('app').innerHTML=header()+`<main class="container"><div class="panel connection-error"><div class="empty"><div class="empty-icon">${icon('craft','lg')}</div><h2>Não foi possível iniciar a conexão</h2><p>${esc(err?.message||'Verifique a internet e tente novamente.')}</p><button class="primary" onclick="location.reload()">Tentar novamente</button></div></div></main><footer>© 2026 ZAYRON · Loja de variedades de luxo</footer>`;
 });
-window.addEventListener('keydown',event=>{if(event.key==='Escape'&&state.modal?.type==='sellerFilters'){event.preventDefault();closeSellerFilterSheet();}else if(event.key==='Escape'&&(state.chatMessageMenuId||state.chatMenuOpen||state.chatFilterMenuOpen)){event.preventDefault();closeChatFloatingMenus();}});
+window.addEventListener('keydown',event=>{if(event.key==='Escape'&&state.modal?.type==='sellerFilters'){event.preventDefault();closeSellerFilterSheet();}else if(event.key==='Escape'&&(state.chatMessageMenuId||state.chatMenuOpen||state.chatFilterMenuOpen)){event.preventDefault();closeChatFloatingMenus();hideChatMessageActions();}else if(event.key==='Escape'){hideChatMessageActions();}});
 document.addEventListener('pointerdown',handleChatOutsidePointer,true);
+document.addEventListener('pointerdown',handleChatMessageActionsOutside,true);
 function repositionChatMessageMenu(){if(!state.chatMessageMenuId)return;requestAnimationFrame(()=>{if(state.chatMessageMenuId)positionChatMessageMenu(state.chatMessageMenuId);});}
 document.addEventListener('scroll',repositionChatMessageMenu,{capture:true,passive:true});
 window.addEventListener('resize',repositionChatMessageMenu,{passive:true});
