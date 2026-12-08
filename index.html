@@ -2081,6 +2081,7 @@ async function sendSellerChatMessage(chatId){
      state.sellerChatDraft=null;state.selectedConversationId=id;
      state.selectedConversation={id,conversation_type:'seller_customer',status:'open',other_user_name:d.seller_name||'Vendedor'};
      currentId=id;
+     syncChatShellDom();
      chatMessages=[...chatMessages,{...optimistic,chat_id:id}];
      refreshChatMessagesDom({keepScroll:true});
      await loadSellerChats({reset:true,silent:true});
