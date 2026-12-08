@@ -1188,7 +1188,7 @@ function readFormDrafts(){try{return JSON.parse(localStorage.getItem(FORM_DRAFTS
 function writeFormDrafts(drafts){try{localStorage.setItem(FORM_DRAFTS,JSON.stringify(drafts))}catch{}}
 function saveCurrentFormDraft(){
   try{
-    const fields=[...document.querySelectorAll('#app input, #app textarea, #app select')].filter(el=>(el.id||el.name) && el.id!=='chatMessage' && el.type!=='password' && el.type!=='file' && !el.disabled);
+    const fields=[...document.querySelectorAll('#app input, #app textarea, #app select')].filter(el=>(el.id||el.name) && el.id!=='chatMessage' && el.id!=='catalogSearch' && el.type!=='password' && el.type!=='file' && !el.disabled);
     if(!fields.length)return;
     const values={};
     fields.forEach(el=>{
@@ -1209,7 +1209,7 @@ function restoreCurrentFormDraft(){
     Object.entries(draft.values||{}).forEach(([key,data])=>{
       if(key.startsWith('@')){const [,name,val]=key.match(/^@([^:]+):(.+)$/)||[];const el=[...document.querySelectorAll('#app input')].find(x=>x.name===name&&x.value===val);if(el&&(el.type==='checkbox'||el.type==='radio'))el.checked=!!data.checked;return;}
       if(key.includes(':')){const [id]=key.split(/:(.+)/);const el=document.getElementById(id);if(el&&(el.type==='checkbox'||el.type==='radio'))el.checked=!!data.checked;return;}
-      const el=document.getElementById(key);if(!el||el.id==='chatMessage'||el.type==='password'||el.type==='file')return;
+      const el=document.getElementById(key);if(!el||el.id==='chatMessage'||el.id==='catalogSearch'||el.type==='password'||el.type==='file')return;
       if(el.value!==String(data?.value??''))el.value=String(data?.value??'');
     });
     updateSalePreview();
@@ -2081,7 +2081,7 @@ async function sendSellerChatMessage(chatId){
      state.sellerChatDraft=null;state.selectedConversationId=id;
      state.selectedConversation={id,conversation_type:'seller_customer',status:'open',other_user_name:d.seller_name||'Vendedor'};
      currentId=id;
-     chatMessages=chatMessages.map(m=>m.id===optimisticId?{...m,chat_id:id}:m);
+     chatMessages=[...chatMessages,{...optimistic,chat_id:id}];
      refreshChatMessagesDom({keepScroll:true});
      await loadSellerChats({reset:true,silent:true});
    }
@@ -3876,6 +3876,8 @@ html.modal-open,body.modal-open{overflow:hidden!important;overscroll-behavior:no
 .admin-announcements .notice{white-space:normal;overflow-wrap:break-word;height:auto;max-height:none;line-height:1.55}
 .drawer-guest-note{white-space:normal;overflow-wrap:break-word;word-break:normal;line-height:1.5}
 .chat-transfer-decision{display:flex;gap:8px;flex-wrap:wrap;flex:none}
+[data-theme="dark"] .seller-catalog-panel,[data-theme="dark"] .seller-settings-panel{background:var(--card)}
+[data-theme="dark"] .seller-mobile-sort{background:var(--card)}
 </style>
 </body></html>
 
