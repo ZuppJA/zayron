@@ -1138,7 +1138,7 @@ function applyTheme(){
   const dark=themeMode==='dark';
   document.documentElement.setAttribute('data-theme',dark?'dark':'light');
   const meta=document.querySelector('meta[name="theme-color"]');
-  if(meta)meta.setAttribute('content',dark?'#101010':'#F2EBDD');
+  if(meta)meta.setAttribute('content',dark?'#121110':'#F2EBDD');
 }
 function toggleTheme(){
   themeMode=themeMode==='dark'?'light':'dark';
@@ -3949,6 +3949,69 @@ body.page-loading::before{content:"";position:fixed;top:0;left:0;right:0;height:
 [data-theme="dark"] .stock-out{background:rgba(224,161,155,.16);color:var(--danger)}
 [data-theme="dark"] .back-catalog:hover{background:var(--surface)}
 [data-theme="dark"] .chat-message-bubble{box-shadow:0 1px 0 rgba(0,0,0,.25)}
+</style>
+<style>
+/* DARK-CLEAN 2026-12-08 — tema escuro limpo (mockup aprovado por Joceyr).
+   Somente tema escuro; o tema claro nao e tocado. Bloco final: vence
+   os blocos do <head> e os estilos hardcoded da area do vendedor. */
+html[data-theme="dark"]{--bg:#121110;--card:#1B1917;--surface:#232019;--surface2:#2C2823;--text:#F2EBDD;--muted:#CFC6B8;--brand:#C6A04A;--brand2:#E2C078;--accent:#E2C078;--line:rgba(242,235,221,.09);--ok:#A8D5B0;--danger:#F28B82;--warn:#D2AF7E;--shadow:0 8px 20px rgba(0,0,0,.25);color-scheme:dark}
+html[data-theme="dark"] body{background:radial-gradient(circle at 20% 0%,#232019 0,#121110 60%)!important}
+html[data-theme="dark"] .top{background:rgba(18,17,16,.94)!important}
+[data-theme="dark"] .admin-sticky{background:rgba(18,17,16,.97)!important}
+/* Botoes: primario dourado/preto; secundario transparente+borda; perigo translucido */
+html[data-theme="dark"] .primary{background:#C6A04A!important;color:#101010!important}
+html[data-theme="dark"] .primary:hover{background:#E2C078!important}
+html[data-theme="dark"] .secondary{background:transparent!important;color:var(--text)!important;border:1px solid #3A352F!important}
+html[data-theme="dark"] .secondary:hover{background:var(--surface)!important}
+html[data-theme="dark"] .danger{background:#2B1B18!important;color:#F28B82!important;border:1px solid rgba(242,139,130,.28)!important}
+html[data-theme="dark"] .mini.danger{background:rgba(242,139,130,.14)!important;color:#F28B82!important}
+html[data-theme="dark"] .badge,html[data-theme="dark"] .chat-section-count{background:var(--brand)!important;color:#101010!important}
+/* Abas da Area do vendedor: some o roxo #79506e */
+[data-theme="dark"] .seller-tab{background:#1E1C1A!important;color:#B8B0A4!important;border:1px solid rgba(242,235,221,.08)!important;box-shadow:none!important}
+[data-theme="dark"] .seller-tab.active{background:rgba(198,160,74,.15)!important;color:#E2C078!important;border:1px solid rgba(198,160,74,.55)!important;box-shadow:none!important}
+[data-theme="dark"] .seller-tab.active span{opacity:1}
+[data-theme="dark"] .seller-tab:focus-visible,[data-theme="dark"] .seller-mobile-filter-btn:focus-visible,[data-theme="dark"] .seller-mobile-sort:focus-within,[data-theme="dark"] .seller-filter-chip:focus-visible,[data-theme="dark"] .seller-filter-clear-all:focus-visible,[data-theme="dark"] .seller-product-menu summary:focus-visible,[data-theme="dark"] .seller-setting-item:focus-visible,[data-theme="dark"] .seller-qty button:focus-visible,[data-theme="dark"] .seller-main-action:focus-visible,[data-theme="dark"] .seller-filter select:focus-visible,[data-theme="dark"] .seller-search input:focus-visible{outline:3px solid rgba(198,160,74,.35)!important;outline-offset:2px}
+[data-theme="dark"] .seller-search:focus-within{border-color:var(--brand)!important;box-shadow:0 0 0 3px rgba(198,160,74,.12)!important}
+[data-theme="dark"] .seller-new-product{box-shadow:0 8px 18px rgba(0,0,0,.35)!important}
+/* Badges: verde translucido, nada solido e claro demais */
+[data-theme="dark"] .seller-status-badge.published{background:rgba(120,180,130,.15)!important;color:#A8D5B0!important}
+[data-theme="dark"] .seller-status-badge.draft{background:rgba(242,235,221,.08)!important;color:#CFC6B8!important}
+[data-theme="dark"] .seller-status-badge.hidden{background:rgba(242,235,221,.08)!important;color:#B8B0A4!important}
+[data-theme="dark"] .seller-stock-badge.ok{background:rgba(120,180,130,.15)!important;color:#A8D5B0!important}
+[data-theme="dark"] .seller-stock-badge.low{background:rgba(210,175,126,.16)!important;color:#D2AF7E!important}
+[data-theme="dark"] .seller-stock-badge.out{background:rgba(242,139,130,.16)!important;color:#F28B82!important}
+[data-theme="dark"] .seller-discount{background:rgba(198,160,74,.15)!important;color:#E2C078!important}
+[data-theme="dark"] .discount-badge{background:rgba(120,180,130,.15)!important;color:#A8D5B0!important}
+/* Atendimento: subtitulo e aba Suporte usavam #4A4238 sem override escuro */
+[data-theme="dark"] .chat-page-head p{color:var(--muted)!important}
+[data-theme="dark"] body.chat-layout-active .chat-page-head p{color:var(--muted)!important}
+[data-theme="dark"] .chat-status.closed{color:var(--muted)!important}
+[data-theme="dark"] .chat-conversation-empty{color:var(--muted)!important}
+[data-theme="dark"] body.chat-layout-active .chat-section-tabs .chat-section-item{color:var(--muted)!important;background:transparent!important}
+[data-theme="dark"] body.chat-layout-active .chat-section-tabs .chat-section-item.active{border-color:rgba(198,160,74,.55)!important;color:var(--text)!important}
+[data-theme="dark"] .chat-section-item.active{border-color:rgba(198,160,74,.55)!important}
+[data-theme="dark"] .chat-bubble.mine{background:rgba(198,160,74,.20)!important;border-color:rgba(198,160,74,.38)!important}
+[data-theme="dark"] .chat-deleted-label{color:var(--muted)!important}
+/* Area do vendedor: vazamentos lavanda/rosa restantes */
+[data-theme="dark"] .seller-setting-icon{background:var(--surface2)!important;color:var(--brand)!important}
+[data-theme="dark"] .seller-setting-arrow{color:var(--muted)!important}
+[data-theme="dark"] .seller-setting-item:hover{border-color:var(--line)!important}
+[data-theme="dark"] .seller-product-card-v2:hover{border-color:rgba(198,160,74,.45)!important}
+[data-theme="dark"] .seller-clear-filters{color:var(--muted)!important}
+[data-theme="dark"] .seller-clear-filters:hover{background:var(--surface)!important}
+[data-theme="dark"] .seller-filter-chip{background:rgba(198,160,74,.15)!important;color:#E2C078!important}
+[data-theme="dark"] .seller-mobile-filter-btn b{background:var(--brand)!important;color:#101010!important}
+[data-theme="dark"] .seller-qty button:hover:not(:disabled){background:var(--surface2)!important}
+[data-theme="dark"] .seller-product-menu[open] summary{background:var(--surface2)!important;color:var(--text)!important}
+[data-theme="dark"] .seller-product-menu-pop button:hover{background:var(--surface)!important}
+[data-theme="dark"] .seller-product-menu-pop .danger-text{color:#F28B82!important}
+[data-theme="dark"] .seller-empty-icon{background:var(--surface2)!important;color:var(--muted)!important}
+[data-theme="dark"] .seller-catalog-panel,[data-theme="dark"] .seller-settings-panel,[data-theme="dark"] .seller-summary-card{box-shadow:0 8px 20px rgba(0,0,0,.25)!important}
+[data-theme="dark"] .email-confirmation-help,[data-theme="dark"] .email-confirmation-legal{color:var(--muted)!important}
+/* Overflow horizontal da Area do vendedor (texto cortado na lateral
+   esquerda de "Outras configuracoes"): contencao, sem mudar layout. */
+.seller-dashboard,.container.seller-container{overflow-x:clip}
+.seller-settings-panel{min-width:0}
 </style>
 </body></html>
 
