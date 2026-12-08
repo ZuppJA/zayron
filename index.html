@@ -815,6 +815,7 @@ html{scroll-padding-top:84px}
 
 <style>
 /* Fixes 2026-12-08 — notificações e menu do vendedor */
+#catalogGrid .catalog-empty{width:100%;max-width:none;grid-column:1/-1;justify-self:stretch}
 .notification-page-list{display:grid;gap:10px}
 .notification-filter-wrap{position:relative}
 .notification-filter-btn{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:8px 12px;font-size:.86rem}
@@ -3985,10 +3986,10 @@ body.page-loading::before{content:"";position:fixed;top:0;left:0;right:0;height:
 .cart-financial-summary .cart-total-line{border-top:1px solid var(--line);padding-top:8px}
 .cart-financial-summary .cart-total-line span{color:var(--text);font-weight:850}
 .cart-financial-summary .cart-total-line b{font-size:1.15rem}
-.card .actions.product-card-actions .card-add-btn{flex:none;width:44px;padding:0;display:grid;place-items:center;margin-left:auto}
+.card .actions.product-card-actions .card-add-btn{flex:1;width:auto;padding:11px 12px;display:flex;align-items:center;justify-content:center;white-space:nowrap}
 .detail-buy-actions{display:flex;gap:9px}
 .detail-buy-actions .detail-whatsapp-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px}
-.detail-buy-actions .detail-add-btn{flex:none;width:50px;padding:0;display:grid;place-items:center}
+.detail-buy-actions .detail-add-btn{flex:none;width:auto;padding:11px 15px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
 [data-theme="dark"] .seller-shop-hero{background:linear-gradient(135deg,var(--card),var(--surface))}
 [data-theme="dark"] .cart-item-suspended{background:var(--surface);border-color:var(--line)}
 [data-theme="dark"] .cart-suspended-label{background:rgba(224,161,155,.16);color:var(--danger)}
