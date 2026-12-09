@@ -4095,5 +4095,31 @@ html[data-theme="dark"] .badge,html[data-theme="dark"] .chat-section-count{backg
 .seller-dashboard,.container.seller-container{overflow-x:clip}
 .seller-settings-panel{min-width:0}
 </style>
+<style>
+/* Fixes 2026-12-08 (round 6) — este bloco fica por ÚLTIMO no arquivo para vencer a cascata */
+/* Card do vendedor no celular: estoque ("- 10 +") e ações ("Editar" + "...") na mesma linha */
+@media(max-width:760px){
+ .seller-product-card-v2{grid-template-columns:62px minmax(0,1fr) auto}
+ .seller-product-thumb{grid-column:1;grid-row:1}
+ .seller-product-identity{grid-column:2/4;grid-row:1}
+ .seller-product-stock{grid-column:1/3;grid-row:2}
+ .seller-product-actions{grid-column:3;grid-row:2}
+ .seller-stock-controls{flex-wrap:wrap}
+}
+@media(max-width:480px){
+ .seller-product-card-v2{grid-template-columns:56px minmax(0,1fr) auto}
+}
+/* Busca sem retângulo dourado ao focar (catálogo e área do vendedor) */
+.search input:focus{border-color:var(--line)!important;box-shadow:none!important;outline:none!important}
+.seller-search:focus-within{border-color:var(--line)!important;box-shadow:none!important}
+html[data-theme="dark"] .seller-search:focus-within{border-color:var(--line)!important;box-shadow:none!important}
+.seller-search input:focus-visible{outline:none!important}
+html[data-theme="dark"] .seller-search input:focus-visible{outline:none!important}
+/* Só o botão Filtros na área do vendedor (sem Ordenar) */
+.seller-mobile-tools{grid-template-columns:1fr}
+/* Botões do cabeçalho da área do vendedor: menores e lado a lado */
+.seller-header-actions{display:flex!important;gap:8px}
+.seller-header-actions button{flex:1;min-width:0;white-space:nowrap!important;font-size:.88rem;padding:10px 12px;min-height:0}
+</style>
 </body></html>
 
