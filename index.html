@@ -850,6 +850,23 @@ html{scroll-padding-top:84px}
 .detail-seller-actions{display:flex;gap:8px}
 .detail-seller-actions button{flex:1;min-width:0;white-space:nowrap;font-size:.78rem;padding:10px 6px;display:flex;align-items:center;justify-content:center}
 .detail-seller-actions .detail-seller-shop-btn{flex:1.15}
+/* Fixes 2026-12-08 (round 5) — menu do vendedor, card, ordenar, busca, resumo */
+.seller-mobile-tools{grid-template-columns:1fr}
+.search input:focus{border-color:var(--line)!important;box-shadow:none!important;outline:none!important}
+.seller-search:focus-within{border-color:var(--line)!important;box-shadow:none!important}
+[data-theme="dark"] .seller-search:focus-within{border-color:var(--line)!important;box-shadow:none!important}
+.seller-search input:focus-visible{outline:none!important}
+[data-theme="dark"] .seller-search input:focus-visible{outline:none!important}
+@media(max-width:760px){
+ .seller-product-card-v2{grid-template-columns:62px minmax(0,1fr) auto}
+ .seller-product-thumb{grid-column:1;grid-row:1}
+ .seller-product-identity{grid-column:2/4;grid-row:1}
+ .seller-product-stock{grid-column:1/3;grid-row:2}
+ .seller-product-actions{grid-column:3;grid-row:2}
+}
+@media(max-width:480px){
+ .seller-product-card-v2{grid-template-columns:56px minmax(0,1fr) auto}
+}
 </style>
 <script>
 const SUPABASE_URL='https://zobbsxfsyioihqggyqbg.supabase.co';
@@ -2509,13 +2526,15 @@ function positionSellerProductMenu(details,open){
  if(!open){pop.style.cssText='';return;}
  const btn=details.querySelector('summary');if(!btn)return;
  const r=btn.getBoundingClientRect();
- const vh=window.innerHeight||0;
- const w=Math.min(190,(window.innerWidth||0)-24);
+ const vw=window.innerWidth||0,vh=window.innerHeight||0;
+ const w=Math.min(190,vw-24);
  const popH=pop.offsetHeight||180;
  const openUp=(vh-r.bottom)<(popH+12);
+ let left=Math.round(r.right-w);
+ left=Math.max(12,Math.min(left,vw-w-12));
  pop.style.position='absolute';
- pop.style.left='auto';
- pop.style.right='0';
+ pop.style.left=(left-r.left)+'px';
+ pop.style.right='auto';
  pop.style.width=w+'px';
  pop.style.zIndex='120';
  if(openUp){pop.style.top='auto';pop.style.bottom='calc(100% + 6px)';}
@@ -2572,10 +2591,10 @@ function sellerPage(){
  const activeFilterCount=[activeStock,activeCategory].filter(Boolean).length;
  return `<div class="seller-dashboard">
   <section class="seller-page-head"><div class="seller-page-title"><span class="eyebrow">Catálogo do vendedor</span><h1>Área do vendedor</h1><p>Gerencie seus produtos, estoque, loja e atendimento.</p></div><div class="seller-header-actions"><button type="button" class="primary seller-new-product" onclick="openProductForm('')">+ Novo produto</button><button type="button" class="secondary" onclick="openSellerPreview()">Ver minha página</button></div></section>
-  <section class="seller-summary-grid" aria-label="Resumo da loja"><article class="seller-summary-card"><span class="seller-summary-icon">${icon('grid','sm')}</span><strong>${ps.length}</strong><span>Produtos</span></article><article class="seller-summary-card"><span class="seller-summary-icon">${icon('eye','sm')}</span><strong>${published}</strong><span>Publicados</span></article><article class="seller-summary-card"><span class="seller-summary-icon">${icon('box','sm')}</span><strong>${totalStock}</strong><span>Unidades em estoque</span></article><article class="seller-summary-card low"><span class="seller-summary-icon">${icon('alertTriangle','sm')}</span><strong>${low}</strong><span>Estoque baixo</span></article></section>
+  <section class="seller-summary-grid" aria-label="Resumo da loja"><article class="seller-summary-card"><strong>${ps.length}</strong><span>Produtos</span></article><article class="seller-summary-card"><strong>${published}</strong><span>Publicados</span></article><article class="seller-summary-card"><strong>${totalStock}</strong><span>Unidades em estoque</span></article><article class="seller-summary-card low"><strong>${low}</strong><span>Estoque baixo</span></article></section>
   <section class="seller-catalog-panel"><div class="seller-catalog-head"><div><span class="eyebrow">Catálogo</span><h2>Produtos</h2><p>Encontre e gerencie todos os seus produtos.</p></div><label class="seller-search"><span>${icon('search','sm')}</span><input value="${esc(state.sellerSearch||'')}" placeholder="Buscar produto…" autocomplete="off" oninput="sellerCatalogSearch(this.value)" aria-label="Buscar produto"></label></div>
    <div class="seller-tabs" role="tablist" aria-label="Status de publicação">${[['all','Todos'],['published','Publicados'],['draft','Rascunhos'],['hidden','Ocultos']].map(([k,l])=>`<button type="button" role="tab" aria-selected="${state.sellerTab===k}" class="seller-tab ${state.sellerTab===k?'active':''}" onclick="setSellerTab('${k}')">${l} <span>${counts[k]}</span></button>`).join('')}</div>
-   <div class="seller-mobile-tools"><button type="button" class="seller-mobile-filter-btn ${activeFilterCount?'has-filters':''}" onclick="openSellerFilterSheet()"><span>${icon('filter','sm')}</span><span>Filtros</span>${activeFilterCount?`<b>${activeFilterCount}</b>`:''}</button><label class="seller-mobile-sort"><span>${icon('sort','sm')}</span><span>Ordenar</span><select onchange="setSellerSort(this.value)" aria-label="Ordenar produtos"><option value="recent" ${state.sellerSort==='recent'?'selected':''}>Mais recentes</option><option value="oldest" ${state.sellerSort==='oldest'?'selected':''}>Mais antigos</option><option value="name_asc" ${state.sellerSort==='name_asc'?'selected':''}>Nome A–Z</option><option value="name_desc" ${state.sellerSort==='name_desc'?'selected':''}>Nome Z–A</option><option value="price_desc" ${state.sellerSort==='price_desc'?'selected':''}>Maior preço</option><option value="price_asc" ${state.sellerSort==='price_asc'?'selected':''}>Menor preço</option><option value="stock_desc" ${state.sellerSort==='stock_desc'?'selected':''}>Maior estoque</option><option value="stock_asc" ${state.sellerSort==='stock_asc'?'selected':''}>Menor estoque</option></select></label></div>
+   <div class="seller-mobile-tools"><button type="button" class="seller-mobile-filter-btn ${activeFilterCount?'has-filters':''}" onclick="openSellerFilterSheet()"><span>${icon('filter','sm')}</span><span>Filtros</span>${activeFilterCount?`<b>${activeFilterCount}</b>`:''}</button></div>
    ${activeFilterCount?`<div class="seller-active-filters" aria-label="Filtros ativos">${activeStock?`<button type="button" class="seller-filter-chip" onclick="clearSellerStockFilter()">Estoque: ${esc(stockLabel)} <span aria-hidden="true">×</span></button>`:''}${activeCategory?`<button type="button" class="seller-filter-chip" onclick="clearSellerCategoryFilter()">Categoria: ${esc(categoryName)} <span aria-hidden="true">×</span></button>`:''}<button type="button" class="seller-filter-clear-all" onclick="clearSellerCatalogFilters()">Limpar</button></div>`:''}
    <div class="seller-filter-row"><label class="seller-filter"><span>Estoque</span><select onchange="setSellerStockFilter(this.value)"><option value="all" ${state.sellerStockFilter==='all'?'selected':''}>Todos</option><option value="in" ${state.sellerStockFilter==='in'?'selected':''}>Em estoque</option><option value="low" ${state.sellerStockFilter==='low'?'selected':''}>Estoque baixo</option><option value="out" ${state.sellerStockFilter==='out'?'selected':''}>Esgotados</option></select></label><label class="seller-filter"><span>Categoria</span><select onchange="setSellerCategoryFilter(this.value)"><option value="all">Todas</option>${cats.map(c=>`<option value="${c.id}" ${state.sellerCategoryFilter===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label><label class="seller-filter"><span>Ordenar</span><select onchange="setSellerSort(this.value)"><option value="recent" ${state.sellerSort==='recent'?'selected':''}>Mais recentes</option><option value="oldest" ${state.sellerSort==='oldest'?'selected':''}>Mais antigos</option><option value="name_asc" ${state.sellerSort==='name_asc'?'selected':''}>Nome A–Z</option><option value="name_desc" ${state.sellerSort==='name_desc'?'selected':''}>Nome Z–A</option><option value="price_desc" ${state.sellerSort==='price_desc'?'selected':''}>Maior preço</option><option value="price_asc" ${state.sellerSort==='price_asc'?'selected':''}>Menor preço</option><option value="stock_desc" ${state.sellerSort==='stock_desc'?'selected':''}>Maior estoque</option><option value="stock_asc" ${state.sellerSort==='stock_asc'?'selected':''}>Menor estoque</option></select></label></div>
    <div class="seller-result-line"><span>${list.length} ${list.length===1?'produto encontrado':'produtos encontrados'}</span>${state.sellerSearch||activeFilterCount||state.sellerSort!=='recent'?`<button type="button" class="seller-clear-filters" onclick="clearSellerCatalogFilters()">Limpar filtros</button>`:''}</div>
