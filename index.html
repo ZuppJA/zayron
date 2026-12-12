@@ -1203,7 +1203,7 @@ function toggleTheme(){
   toast(themeMode==='dark'?'Tema escuro ativado.':'Tema claro ativado.');
 }
 applyTheme();
-let session=null, profile=null, categories=[], products=[], images=[], productCategoryMap={}, sellers={}, activeSellers=[], cart=[], favorites=[], followedSellers=[], mySellerRequest=null, notifications=[], sellerChats=[], chatMessages=[], editingSellerInfo=false, sellerStockPending=new Set(), LOW_STOCK_LIMIT=4, chatRealtimeChannel=null, chatSearchTimer=null, chatSearchRequestSerial=0, chatMessagePressTimer=null, state={page:'home',category:'Todos',categoryFilterOpen:false,sellerCategory:'Todos',search:'',selected:null,sellerId:null,modal:null,adminTab:'requests',authMode:'login',authUnconfirmed:false,drawer:false,recoveryReady:false,emailConfirmation:null,accessRecovered:false,confirmedNotice:false,sellerSearch:'',sellerTab:'all',sellerStockFilter:'all',sellerCategoryFilter:'all',sellerTypeFilter:'all',sellerSort:'recent',sellerFilterModal:false,selectedConversationId:null,selectedConversation:null,activeSection:'sellers',activeFilter:'all',chatSearch:'',chatOffset:0,chatTotal:0,loadingConversations:false,loadingMessages:false,chatError:'',chatHasMore:false,chatMenuOpen:false,chatFilterMenuOpen:false,chatMessageMenuId:null,chatMessageMenuRequestSerial:0,chatMessageActionFlags:{},chatMessageActionFetchSerial:0,chatEditingMessageId:null,loadingOlderMessages:false,chatSectionCounts:{},newMessagesCount:0,supportDraft:false,sellerChatDraft:null,notificationFilter:'all',notificationFilterOpen:false,composerValue:'',sendingMessage:false,chatTransferAgents:[],chatTransferLoading:false,chatSectionCache:{},chatMessageCache:{},chatFetchSerial:0,chatConversationFetchSerial:0,chatMessagesFetchSerial:0,chatBackgroundFetchSerial:0};
+let session=null, profile=null, categories=[], products=[], images=[], productCategoryMap={}, sellers={}, activeSellers=[], cart=[], favorites=[], followedSellers=[], mySellerRequest=null, notifications=[], sellerChats=[], chatMessages=[], editingSellerInfo=false, sellerStockPending=new Set(), LOW_STOCK_LIMIT=4, chatRealtimeChannel=null, chatSearchTimer=null, chatSearchRequestSerial=0, chatMessagePressTimer=null, state={page:'home',category:'Todos',categoryFilterOpen:false,sellerCategory:'Todos',search:'',selected:null,sellerId:null,modal:null,adminTab:'requests',authMode:'login',authUnconfirmed:false,drawer:false,recoveryReady:false,emailConfirmation:null,accessRecovered:false,confirmedNotice:false,sellerSearch:'',sellerTab:'all',sellerStockFilter:'all',sellerCategoryFilter:'all',sellerTypeFilter:'all',sellerSort:'recent',sellerFilterModal:false,selectedConversationId:null,selectedConversation:null,activeSection:'sellers',activeFilter:'all',chatSearch:'',chatOffset:0,chatTotal:0,loadingConversations:false,loadingMessages:false,chatError:'',chatHasMore:false,chatMenuOpen:false,chatFilterMenuOpen:false,chatMessageMenuId:null,chatMessageMenuRequestSerial:0,chatMessageActionFlags:{},chatMessageActionFetchSerial:0,chatEditingMessageId:null,loadingOlderMessages:false,chatSectionCounts:{},newMessagesCount:0,supportDraft:false,sellerChatDraft:null,composerValue:'',sendingMessage:false,chatTransferAgents:[],chatTransferLoading:false,chatSectionCache:{},chatMessageCache:{},chatFetchSerial:0,chatConversationFetchSerial:0,chatMessagesFetchSerial:0,chatBackgroundFetchSerial:0};
 let changingPassword=false;
 function serializableModal(){
   if(state.modal==='auth')return 'auth';
@@ -1378,7 +1378,7 @@ async function loadAll(){
   if(session){await loadDbCart();const [sr,nr,fr]=await Promise.all([sb.from('seller_requests').select('id,user_id,status,product_type,rejection_reason,requested_at,reviewed_at').eq('user_id',session.user.id).order('requested_at',{ascending:false}).limit(1),sb.from('notifications').select('id,type,title,message,read_at,created_at,data').eq('user_id',session.user.id).order('created_at',{ascending:false}).limit(100),sb.from('seller_follows').select('seller_id').eq('user_id',session.user.id)]);mySellerRequest=sr.error?null:(sr.data?.[0]||null);notifications=nr.error?[]:(nr.data||[]);followedSellers=fr.error?[]:(fr.data||[])}else{cart=guestCart();mySellerRequest=null;notifications=[];followedSellers=[];sellerChats=[];}await loadFavorites();
 }
 function scrollPageTop(){try{window.scrollTo({top:0,left:0,behavior:'instant'});}catch(e){window.scrollTo(0,0);}}
-function go(p){if(p==='catalog')p='products';if(p==='support'){p=profile?.role==='admin'?'supportCenter':'sellerChats';if(p==='sellerChats')state.activeSection='support';}saveCurrentFormDraft();if(state.modal?.type==='product')resetProductImageEditor();state.page=p;if(p==='products')state.category='Todos';state.selected=null;state.sellerId=null;state.modal=null;state.drawer=false;state.notificationFilterOpen=false;state.categoryFilterOpen=false;state.chatMenuOpen=false;state.chatFilterMenuOpen=false;state.chatMessageMenuId=null;state.chatEditingMessageId=null;state.newMessagesCount=0;state.supportDraft=false;state.sellerChatDraft=null;if(p!=='sellerShop')state.sellerCategory='Todos';if(!['sellerChats','supportCenter'].includes(p)){state.selectedConversationId=null;state.selectedConversation=null;state.composerValue='';chatMessages=[];}else{state.chatOffset=0;state.chatTotal=0;state.chatHasMore=false;normalizeChatSection();}saveNavigation();render();scrollPageTop();if(session&&['sellerChats','supportCenter'].includes(p)){void loadSellerChatSectionCounts({silent:true});void loadSellerChats({reset:true,silent:true});}}
+function go(p){if(p==='catalog')p='products';if(p==='support'){p=profile?.role==='admin'?'supportCenter':'sellerChats';if(p==='sellerChats')state.activeSection='support';}saveCurrentFormDraft();if(state.modal?.type==='product')resetProductImageEditor();state.page=p;if(p==='products')state.category='Todos';state.selected=null;state.sellerId=null;state.modal=null;state.drawer=false;state.categoryFilterOpen=false;state.chatMenuOpen=false;state.chatFilterMenuOpen=false;state.chatMessageMenuId=null;state.chatEditingMessageId=null;state.newMessagesCount=0;state.supportDraft=false;state.sellerChatDraft=null;if(p!=='sellerShop')state.sellerCategory='Todos';if(!['sellerChats','supportCenter'].includes(p)){state.selectedConversationId=null;state.selectedConversation=null;state.composerValue='';chatMessages=[];}else{state.chatOffset=0;state.chatTotal=0;state.chatHasMore=false;normalizeChatSection();}saveNavigation();render();scrollPageTop();if(session&&['sellerChats','supportCenter'].includes(p)){void loadSellerChatSectionCounts({silent:true});void loadSellerChats({reset:true,silent:true});}}
 async function loadDbCart(){const r=await sb.from('cart_items').select('product_id,quantity').eq('user_id',session.user.id);if(r.error){toast(r.error.message);return}cart=r.data||[]}
 function refreshHeaderNotificationDom(){
  const btn=document.querySelector('.notification-bell');if(!btn)return;
@@ -2743,100 +2743,6 @@ function favoritesPage(){
  return `<div class="sectionhead"><div><h2>Favoritos</h2><div class="small">${list.length} produto(s) salvo(s)</div></div></div><div class="grid">${list.map(productCard).join('')}</div>`
 }
 
-function notificationTypeLabel(type){
- const map={
-  seller_request_approved:'Solicitação de vendedor',
-  seller_request_rejected:'Solicitação de vendedor',
-  product_review_approved:'Moderação de produto',
-  product_review_rejected:'Moderação de produto',
-  product_suspended:'Produto',
-  product_reactivated:'Produto',
-  product_added_to_cart:'Sacola',
-  product_price_changed:'Preço reduzido',
-  new_user:'Novo usuário',
-  account_suspended:'Conta',
-  account_confirmed:'Conta',
-  admin_announcement:'Anúncio',
-  admin_seller_announcement:'Anúncio para vendedores',
-  admin_user_message:'Mensagem da Gestão',
-  seller_new_comment:'Comentário no produto',
-  seller_new_follower:'Novo seguidor',
-  seller_product_out_of_stock:'Estoque esgotado',
-  seller_chat_message:'Atendimento da loja',
-  support_message:'Suporte da plataforma',
-  admin_new_product:'Novo produto',
-  admin_seller_request_new:'Nova solicitação de vendedor',
-  admin_category_request_new:'Nova solicitação de categoria',
-  password_changed:'Segurança'
- };
- return map[type]||'Notificação';
-}
-function notificationIcon(type){
- if(type==='product_added_to_cart')return 'bag';
- if(type==='product_price_changed')return 'tag';
- if(type==='account_suspended')return 'shield';
- if(type==='account_confirmed')return 'shield';
- if(type==='password_changed')return 'lock';
- if(type==='new_user')return 'user';
- if(type==='support_message')return 'comment';
- if(type==='admin_announcement'||type==='admin_seller_announcement'||type==='admin_user_message'||type==='seller_new_follower'||type==='seller_product_out_of_stock')return 'bell';
- return 'file';
-}
-function notificationActionLabel(n){
- const d=n?.data||{};
- if(d.product_id){
-  if(profile?.role==='seller' && ['product_suspended','product_reactivated','product_review_approved','product_review_rejected','product_added_to_cart','seller_product_out_of_stock'].includes(n.type))return 'Ver área do vendedor';
-  return 'Ver produto';
- }
- if(['seller_chat_message','support_message'].includes(n.type))return profile?.role==='admin'?'Central de Suporte':'Abrir atendimento';
- if(profile?.role==='admin' && ['new_user','account_suspended','admin_new_product','admin_seller_request_new','admin_category_request_new'].includes(n.type))return 'Ver Gestão';
- return '';
-}
-async function openNotification(id){
- const n=notifications.find(x=>x.id===id);if(!n)return;
- if(session && !n.read_at){
-  const r=await sb.from('notifications').update({read_at:new Date().toISOString()}).eq('id',id).eq('user_id',session.user.id).is('read_at',null);
-  if(!r.error){const when=new Date().toISOString();notifications=notifications.map(x=>x.id===id?{...x,read_at:when}:x);render();}
- }
- const d=n.data||{};
- if(d.product_id){
-  if(profile?.role==='seller' && ['product_suspended','product_reactivated','product_review_approved','product_review_rejected','product_added_to_cart','seller_product_out_of_stock'].includes(n.type))return go('seller');
-  if(profile?.role==='seller' && n.type==='seller_new_comment')return openProduct(d.product_id);
-  return openProduct(d.product_id);
- }
- if(['seller_chat_message','support_message'].includes(n.type) && d.chat_id){
-  if(profile?.role==='admin'){state.activeSection=d.conversation_type==='seller_support'?'sellers':d.conversation_type==='management_internal'?'management':'clients';state.selectedConversationId=d.chat_id;go('supportCenter');setTimeout(()=>openSellerChatById(d.chat_id).catch(()=>{}),0);return;}
-  state.activeSection=d.conversation_type==='seller_customer'?'sellers':'support';state.selectedConversationId=d.chat_id;go('sellerChats');setTimeout(()=>openSellerChatById(d.chat_id).catch(()=>{}),0);return;
- }
- if(profile?.role==='admin'){
-  if(n.type==='new_user'){state.adminTab='users';saveNavigation();return go('admin');}
-  if(n.type==='account_suspended'){state.adminTab='users';saveNavigation();return go('admin');}
-  if(n.type==='admin_new_product'){state.adminTab='products';saveNavigation();return go('admin');}
-  if(n.type==='admin_seller_request_new'){state.adminTab='requests';saveNavigation();return go('admin');}
-  if(n.type==='admin_category_request_new'){state.adminTab='categories';saveNavigation();return go('admin');}
- }
- if(profile?.role==='admin'&&['admin_announcement','admin_seller_announcement'].includes(n.type))return;
-}
-async function markNotificationRead(id){const n=notifications.find(x=>x.id===id);if(!session||!n||n.read_at)return;const r=await sb.from('notifications').update({read_at:new Date().toISOString()}).eq('id',id).eq('user_id',session.user.id).is('read_at',null);if(r.error)return toast('Não foi possível marcar a notificação como lida.');notifications=notifications.map(x=>x.id===id?{...x,read_at:new Date().toISOString()}:x);render();}
-function notificationsPage(){
- if(!session)return `<div class="panel"><div class="empty"><h2>Notificações</h2><p>Entre na sua conta para acessar suas notificações.</p><button class="primary" onclick="openAuth()">Entrar</button></div></div>`;
- const unread=notifications.filter(n=>!n.read_at).length;
- const items=notifications.map(n=>{
-  const action=notificationActionLabel(n);
-  return `<article class="notification-page-item ${n.read_at?'':'unread'}" onclick="openNotification('${n.id}')">
-   <div class="notification-page-icon">${icon(notificationIcon(n.type),'sm')}</div>
-   <div class="notification-page-main">
-    <div class="notification-page-top"><div><span class="notification-type">${esc(notificationTypeLabel(n.type))}</span><h3>${esc(n.title)}</h3></div>${!n.read_at?'<span class="notification-unread-dot" aria-label="Não lida"></span>':''}</div>
-    <p>${esc(n.message)}</p>
-    <div class="notification-page-bottom"><span>${new Date(n.created_at).toLocaleString('pt-BR')}</span>${action?`<button type="button" class="mini" onclick="event.stopPropagation();openNotification('${n.id}')">${action}</button>`:''}</div>
-   </div>
-  </article>`;
- }).join('');
- return `<div class="notifications-page">
-  <div class="sectionhead notifications-page-head"><div><span class="eyebrow">Central de avisos</span><h1>Notificações${unread?` <span class="badge notification-count">${unread}</span>`:''}</h1><p class="small">Acompanhe avisos da Gestão, mudanças nos produtos e atividades relacionadas à sua conta.</p></div><div class="notification-actions"><button type="button" class="secondary" onclick="markNotificationsRead()" ${unread?'':'disabled'}>Marcar todas como lidas</button><button type="button" class="danger" onclick="clearNotifications()" ${notifications.length?'':'disabled'}>Limpar todas</button></div></div>
-  ${notifications.length?`<div class="notification-page-list">${items}</div>`:`<section class="panel notification-empty"><div class="empty"><div class="empty-icon">${icon('bell','lg')}</div><h2>Nenhuma notificação</h2><p>Quando houver um novo aviso, ele aparecerá aqui.</p></div></section>`}
- </div>`;
-}
 
 async function toggleSellerFollow(sid){
  if(!session)return openAuth('login');
@@ -2884,31 +2790,12 @@ function notificationTypeLabel(type){
   admin_new_product:'Novo produto',
   admin_seller_request_new:'Nova solicitação de vendedor',
   admin_category_request_new:'Nova solicitação de categoria',
-  password_changed:'Segurança'
+  password_changed:'Segurança',category_request_approved:'Solicitação de categoria',category_request_rejected:'Solicitação de categoria'
  };
  return map[type]||'Notificação';
 }
-function notificationIcon(type){
- if(type==='product_added_to_cart')return 'bag';
- if(type==='product_price_changed')return 'tag';
- if(type==='account_suspended')return 'shield';
- if(type==='account_confirmed')return 'shield';
- if(type==='password_changed')return 'lock';
- if(type==='new_user')return 'user';
- if(type==='support_message')return 'comment';
- if(type==='admin_announcement'||type==='admin_seller_announcement'||type==='admin_user_message'||type==='seller_new_follower'||type==='seller_product_out_of_stock')return 'bell';
- return 'file';
-}
-function notificationActionLabel(n){
- const d=n?.data||{};
- if(d.product_id){
-  if(profile?.role==='seller' && ['product_suspended','product_reactivated','product_review_approved','product_review_rejected','product_added_to_cart','seller_product_out_of_stock'].includes(n.type))return 'Ver área do vendedor';
-  return 'Ver produto';
- }
- if(['seller_chat_message','support_message'].includes(n.type))return profile?.role==='admin'?'Central de Suporte':'Abrir atendimento';
- if(profile?.role==='admin' && ['new_user','account_suspended','admin_new_product','admin_seller_request_new','admin_category_request_new'].includes(n.type))return 'Ver Gestão';
- return '';
-}
+function notificationIcon(type){return {seller_request_approved:'store',seller_request_rejected:'store',category_request_approved:'grid',category_request_rejected:'grid',product_review_approved:'check',product_review_rejected:'alertTriangle',product_suspended:'eyeoff',product_reactivated:'eye',product_added_to_cart:'bag',product_price_changed:'tag',new_user:'user',account_suspended:'shield',account_confirmed:'shield',admin_announcement:'bell',admin_seller_announcement:'store',admin_user_message:'mail',seller_new_comment:'comment',seller_new_follower:'heart',seller_product_out_of_stock:'box',seller_chat_message:'messageCircle',support_message:'comment',admin_new_product:'box',admin_seller_request_new:'store',admin_category_request_new:'grid',password_changed:'lock'}[type]||'bell';}
+function notificationActionLabel(n){const d=n.data||{};if(d.product_id){if(profile?.role==='seller'&&['product_suspended','product_reactivated','product_review_approved','product_review_rejected','product_added_to_cart','seller_product_out_of_stock'].includes(n.type))return 'Ver área do vendedor';return 'Ver produto';}if(['seller_chat_message','support_message'].includes(n.type)&&d.chat_id)return profile?.role==='admin'?'Central de Suporte':'Abrir atendimento';if(n.type==='seller_request_approved')return 'Ver área do vendedor';if(['category_request_approved','category_request_rejected'].includes(n.type)&&profile?.role==='seller')return 'Ver área do vendedor';if(profile?.role==='admin'&&['new_user','account_suspended','admin_new_product','admin_seller_request_new','admin_category_request_new'].includes(n.type))return 'Ver Gestão';return '';}
 async function openNotification(id){
  const n=notifications.find(x=>x.id===id);if(!n)return;
  if(session && !n.read_at){
@@ -2925,6 +2812,8 @@ async function openNotification(id){
   if(profile?.role==='admin'){state.activeSection=d.conversation_type==='seller_support'?'sellers':d.conversation_type==='management_internal'?'management':'clients';state.selectedConversationId=d.chat_id;go('supportCenter');setTimeout(()=>openSellerChatById(d.chat_id).catch(()=>{}),0);return;}
   state.activeSection=d.conversation_type==='seller_customer'?'sellers':'support';state.selectedConversationId=d.chat_id;go('sellerChats');setTimeout(()=>openSellerChatById(d.chat_id).catch(()=>{}),0);return;
  }
+ if(n.type==='seller_request_approved'){await refresh();return go('seller');}
+ if(['category_request_approved','category_request_rejected'].includes(n.type)&&profile?.role==='seller')return go('seller');
  if(profile?.role==='admin'){
   if(n.type==='new_user'){state.adminTab='users';saveNavigation();return go('admin');}
   if(n.type==='account_suspended'){state.adminTab='users';saveNavigation();return go('admin');}
@@ -2935,11 +2824,6 @@ async function openNotification(id){
  if(profile?.role==='admin'&&['admin_announcement','admin_seller_announcement'].includes(n.type))return;
 }
 async function markNotificationRead(id){const n=notifications.find(x=>x.id===id);if(!session||!n||n.read_at)return;const r=await sb.from('notifications').update({read_at:new Date().toISOString()}).eq('id',id).eq('user_id',session.user.id).is('read_at',null);if(r.error)return toast('Não foi possível marcar a notificação como lida.');notifications=notifications.map(x=>x.id===id?{...x,read_at:new Date().toISOString()}:x);render();}
-function notificationCategory(type){
- if(type==='support_message'||type==='seller_chat_message')return 'suporte';
- if(['product_review_approved','product_review_rejected','product_suspended','product_reactivated','seller_new_comment','seller_new_follower','seller_product_out_of_stock','admin_seller_announcement','new_user','admin_new_product','admin_seller_request_new','admin_category_request_new'].includes(type))return 'vendedor';
- return 'cliente';
-}
 function notificationDateGroupLabel(dateStr){
  const d=new Date(dateStr),now=new Date();
  const day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();
@@ -2948,8 +2832,6 @@ function notificationDateGroupLabel(dateStr){
  if(diff===1)return 'Ontem';
  return 'Anteriores';
 }
-function setNotificationFilter(f){state.notificationFilter=['all','cliente','suporte','vendedor'].includes(f)?f:'all';state.notificationFilterOpen=false;render();}
-function toggleNotificationFilter(){state.notificationFilterOpen=!state.notificationFilterOpen;render();}
 function notificationsPage(){
  if(!session)return `<div class="panel"><div class="empty"><h2>Notificações</h2><p>Entre na sua conta para acessar suas notificações.</p><button class="primary" onclick="openAuth()">Entrar</button></div></div>`;
  const unread=notifications.filter(n=>!n.read_at).length;
@@ -3510,7 +3392,7 @@ async function bootstrap(){
   window.__authSubscription=authListener?.data?.subscription||null;
 }
 
-window.go=go;window.render=render;window.subscribeSellerChats=subscribeSellerChats;window.loadSellerChats=loadSellerChats;window.loadSellerChatSectionCounts=loadSellerChatSectionCounts;window.openSellerChat=openSellerChat;window.openSupportChat=openSupportChat;window.openAdminUserConversation=openAdminUserConversation;window.openSellerChatById=openSellerChatById;window.sendSellerChatMessage=sendSellerChatMessage;window.editSellerChatMessage=editSellerChatMessage;window.deleteSellerChatMessage=deleteSellerChatMessage;window.markSellerChatRead=markSellerChatRead;window.markSellerChatUnread=markSellerChatUnread;window.setSellerChatStatus=setSellerChatStatus;window.deleteSellerChat=deleteSellerChat;window.toggleChatMenu=toggleChatMenu;window.openChatMessageMenu=openChatMessageMenu;window.startChatMessagePress=startChatMessagePress;window.cancelChatMessagePress=cancelChatMessagePress;window.beginChatMessageEdit=beginChatMessageEdit;window.cancelChatMessageEdit=cancelChatMessageEdit;window.openChatConfirm=openChatConfirm;window.confirmChatAction=confirmChatAction;window.chatSearchChanged=chatSearchChanged;window.setChatSection=setChatSection;window.toggleChatFilterMenu=toggleChatFilterMenu;window.setChatFilter=setChatFilter;window.loadMoreSellerChats=loadMoreSellerChats;window.loadOlderChatMessages=loadOlderChatMessages;window.handleChatScroll=handleChatScroll;window.jumpToChatBottom=jumpToChatBottom;window.chatComposerKeydown=chatComposerKeydown;window.toggleSellerProductMenu=toggleSellerProductMenu;window.toggleCommentMenu=toggleCommentMenu;window.closeCommentMenus=closeCommentMenus;window.openCommentEdit=openCommentEdit;window.saveEditedComment=saveEditedComment;window.deleteOwnComment=deleteOwnComment;window.reportComment=reportComment;window.ignoreCommentReport=ignoreCommentReport;window.removeReportedComment=removeReportedComment;window.toggleSellerFollow=toggleSellerFollow;window.saveSellerInfo=saveSellerInfo;window.openUserNotification=openUserNotification;window.sendUserNotification=sendUserNotification;window.openSellerShop=openSellerShop;window.openSellerPreview=openSellerPreview;window.getComments=getComments;window.handleProductImageSelection=handleProductImageSelection;window.removeProductImage=removeProductImage;window.toggleFavorite=toggleFavorite;window.favoritesPage=favoritesPage;window.requestCategory=requestCategory;window.reviewCategoryRequest=reviewCategoryRequest;window.saveCategory=saveCategory;window.renameCategory=renameCategory;window.toggleCategory=toggleCategory;window.deleteCategory=deleteCategory;window.quickStock=quickStock;window.sellerCatalogSearch=sellerCatalogSearch;window.setSellerTab=setSellerTab;window.setSellerStockFilter=setSellerStockFilter;window.setSellerCategoryFilter=setSellerCategoryFilter;window.setSellerSort=setSellerSort;window.clearSellerCatalogFilters=clearSellerCatalogFilters;window.openSellerFilterSheet=openSellerFilterSheet;window.closeSellerFilterSheet=closeSellerFilterSheet;window.applySellerFilterSheet=applySellerFilterSheet;window.clearSellerMobileFilters=clearSellerMobileFilters;window.clearSellerStockFilter=clearSellerStockFilter;window.clearSellerCategoryFilter=clearSellerCategoryFilter;window.openSellerCategories=openSellerCategories;window.setSellerPublication=setSellerPublication;window.duplicateSellerProduct=duplicateSellerProduct;window.closeDrawer=closeDrawer;window.toggleTheme=toggleTheme;window.updateFileName=updateFileName;window.syncLimitedField=syncLimitedField;window.normalizeMoneyInput=normalizeMoneyInput;window.normalizeStockInput=normalizeStockInput;window.searchProducts=searchProducts;window.saveNavigation=saveNavigation;window.openAuth=openAuth;window.switchAuthMode=switchAuthMode;window.submitAuth=submitAuth;window.resendConfirmation=resendConfirmation;window.resendConfirmationFromPage=resendConfirmationFromPage;window.sendRecovery=sendRecovery;window.togglePassword=togglePassword;window.saveProfilePassword=saveProfilePassword;window.logout=logout;window.saveProfile=saveProfile;window.requestSeller=requestSeller;window.reviewRequest=reviewRequest;window.openSellerRequestForm=openSellerRequestForm;window.openSellerReject=openSellerReject;window.submitSellerReject=submitSellerReject;window.openProductSuspend=openProductSuspend;window.openProductReviewReject=openProductReviewReject;window.submitProductDecision=submitProductDecision;window.reviewProduct=reviewProduct;window.reactivateProduct=reactivateProduct;window.saveRecoveryPassword=saveRecoveryPassword;window.toggleUser=toggleUser;window.deleteUser=deleteUser;window.openProductForm=openProductForm;window.saveProduct=saveProduct;window.deleteProduct=deleteProduct;window.confirmDeleteProduct=confirmDeleteProduct;window.deleteProductFromForm=deleteProductFromForm;window.addCart=addCart;window.changeQty=changeQty;window.openWhatsAppSeller=openWhatsAppSeller;window.openWhatsAppSingle=openWhatsAppSingle;window.postComment=postComment;window.openProduct=openProduct;window.openNotification=openNotification;window.markNotificationRead=markNotificationRead;window.sendAdminAnnouncement=sendAdminAnnouncement;window.markNotificationsRead=markNotificationsRead;window.clearNotifications=clearNotifications;window.setNotificationFilter=setNotificationFilter;
+window.go=go;window.render=render;window.subscribeSellerChats=subscribeSellerChats;window.loadSellerChats=loadSellerChats;window.loadSellerChatSectionCounts=loadSellerChatSectionCounts;window.openSellerChat=openSellerChat;window.openSupportChat=openSupportChat;window.openAdminUserConversation=openAdminUserConversation;window.openSellerChatById=openSellerChatById;window.sendSellerChatMessage=sendSellerChatMessage;window.editSellerChatMessage=editSellerChatMessage;window.deleteSellerChatMessage=deleteSellerChatMessage;window.markSellerChatRead=markSellerChatRead;window.markSellerChatUnread=markSellerChatUnread;window.setSellerChatStatus=setSellerChatStatus;window.deleteSellerChat=deleteSellerChat;window.toggleChatMenu=toggleChatMenu;window.openChatMessageMenu=openChatMessageMenu;window.startChatMessagePress=startChatMessagePress;window.cancelChatMessagePress=cancelChatMessagePress;window.beginChatMessageEdit=beginChatMessageEdit;window.cancelChatMessageEdit=cancelChatMessageEdit;window.openChatConfirm=openChatConfirm;window.confirmChatAction=confirmChatAction;window.chatSearchChanged=chatSearchChanged;window.setChatSection=setChatSection;window.toggleChatFilterMenu=toggleChatFilterMenu;window.setChatFilter=setChatFilter;window.loadMoreSellerChats=loadMoreSellerChats;window.loadOlderChatMessages=loadOlderChatMessages;window.handleChatScroll=handleChatScroll;window.jumpToChatBottom=jumpToChatBottom;window.chatComposerKeydown=chatComposerKeydown;window.toggleSellerProductMenu=toggleSellerProductMenu;window.toggleCommentMenu=toggleCommentMenu;window.closeCommentMenus=closeCommentMenus;window.openCommentEdit=openCommentEdit;window.saveEditedComment=saveEditedComment;window.deleteOwnComment=deleteOwnComment;window.reportComment=reportComment;window.ignoreCommentReport=ignoreCommentReport;window.removeReportedComment=removeReportedComment;window.toggleSellerFollow=toggleSellerFollow;window.saveSellerInfo=saveSellerInfo;window.openUserNotification=openUserNotification;window.sendUserNotification=sendUserNotification;window.openSellerShop=openSellerShop;window.openSellerPreview=openSellerPreview;window.getComments=getComments;window.handleProductImageSelection=handleProductImageSelection;window.removeProductImage=removeProductImage;window.toggleFavorite=toggleFavorite;window.favoritesPage=favoritesPage;window.requestCategory=requestCategory;window.reviewCategoryRequest=reviewCategoryRequest;window.saveCategory=saveCategory;window.renameCategory=renameCategory;window.toggleCategory=toggleCategory;window.deleteCategory=deleteCategory;window.quickStock=quickStock;window.sellerCatalogSearch=sellerCatalogSearch;window.setSellerTab=setSellerTab;window.setSellerStockFilter=setSellerStockFilter;window.setSellerCategoryFilter=setSellerCategoryFilter;window.setSellerSort=setSellerSort;window.clearSellerCatalogFilters=clearSellerCatalogFilters;window.openSellerFilterSheet=openSellerFilterSheet;window.closeSellerFilterSheet=closeSellerFilterSheet;window.applySellerFilterSheet=applySellerFilterSheet;window.clearSellerMobileFilters=clearSellerMobileFilters;window.clearSellerStockFilter=clearSellerStockFilter;window.clearSellerCategoryFilter=clearSellerCategoryFilter;window.openSellerCategories=openSellerCategories;window.setSellerPublication=setSellerPublication;window.duplicateSellerProduct=duplicateSellerProduct;window.closeDrawer=closeDrawer;window.toggleTheme=toggleTheme;window.updateFileName=updateFileName;window.syncLimitedField=syncLimitedField;window.normalizeMoneyInput=normalizeMoneyInput;window.normalizeStockInput=normalizeStockInput;window.searchProducts=searchProducts;window.saveNavigation=saveNavigation;window.openAuth=openAuth;window.switchAuthMode=switchAuthMode;window.submitAuth=submitAuth;window.resendConfirmation=resendConfirmation;window.resendConfirmationFromPage=resendConfirmationFromPage;window.sendRecovery=sendRecovery;window.togglePassword=togglePassword;window.saveProfilePassword=saveProfilePassword;window.logout=logout;window.saveProfile=saveProfile;window.requestSeller=requestSeller;window.reviewRequest=reviewRequest;window.openSellerRequestForm=openSellerRequestForm;window.openSellerReject=openSellerReject;window.submitSellerReject=submitSellerReject;window.openProductSuspend=openProductSuspend;window.openProductReviewReject=openProductReviewReject;window.submitProductDecision=submitProductDecision;window.reviewProduct=reviewProduct;window.reactivateProduct=reactivateProduct;window.saveRecoveryPassword=saveRecoveryPassword;window.toggleUser=toggleUser;window.deleteUser=deleteUser;window.openProductForm=openProductForm;window.saveProduct=saveProduct;window.deleteProduct=deleteProduct;window.confirmDeleteProduct=confirmDeleteProduct;window.deleteProductFromForm=deleteProductFromForm;window.addCart=addCart;window.changeQty=changeQty;window.openWhatsAppSeller=openWhatsAppSeller;window.openWhatsAppSingle=openWhatsAppSingle;window.postComment=postComment;window.openProduct=openProduct;window.openNotification=openNotification;window.markNotificationRead=markNotificationRead;window.sendAdminAnnouncement=sendAdminAnnouncement;window.markNotificationsRead=markNotificationsRead;window.clearNotifications=clearNotifications;
 window.__fiosBootUiReady=false;
 $('app').innerHTML=header()+`<main class="container"><div class="loading">Carregando…</div></main>`;
 window.__fiosBootUiReady=true;
