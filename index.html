@@ -2407,7 +2407,7 @@ function productsPage(){
  const list=filteredProducts();
  const catName=state.category==='Todos'?'Todos':(categories.find(c=>c.id===state.category)?.name||'Todos');
  const categoryFilterControl=`<div class="catalog-filter-wrap"><button type="button" class="ghost catalog-filter-btn" onclick="toggleCategoryFilter()" aria-expanded="${!!state.categoryFilterOpen}" aria-label="Filtrar por categoria">${icon('filter','sm')}<span>Filtros${state.category!=='Todos'?`: ${esc(catName)}`:''}</span></button>${state.categoryFilterOpen?`<div class="catalog-filter-pop" role="menu" aria-label="Filtrar por categoria"><button type="button" role="menuitemradio" aria-checked="${state.category==='Todos'}" class="catalog-filter-option ${state.category==='Todos'?'active':''}" onclick="state.category='Todos';state.categoryFilterOpen=false;saveNavigation();render()">Todos</button>${categories.filter(c=>c.active).map(c=>`<button type="button" role="menuitemradio" aria-checked="${state.category===c.id}" class="catalog-filter-option ${state.category===c.id?'active':''}" onclick="state.category='${c.id}';state.categoryFilterOpen=false;saveNavigation();render()">${esc(c.name)}</button>`).join('')}</div>`:''}</div>`;
- return `<div class="sectionhead"><div><h2>Catálogo</h2><div id="catalogCount" class="small">${list.length} produto(s)</div></div><label class="search catalog-search"><span class="catalog-search-icon">${icon('search','sm')}</span><input id="catalogSearch" value="${esc(state.search)}" placeholder="Buscar produto…" autocomplete="off" oninput="searchProducts(this.value)"></label></div>${categoryFilterControl}<div id="catalogGrid" class="grid catalog-grid" style="margin-top:14px">${list.map(productCard).join('')||'<div class="catalog-empty"><div class="empty-icon">'+icon('grid','md')+'</div><h3>Nenhum produto encontrado nesta categoria.</h3><p>Escolha outra categoria no filtro para continuar explorando o catálogo.</p></div>'}</div>`
+ return `<div class="sectionhead"><div><h2>Catálogo</h2><div id="catalogCount" class="small">${list.length} produto(s)</div></div><label class="seller-search catalog-search"><span class="catalog-search-icon">${icon('search','sm')}</span><input id="catalogSearch" value="${esc(state.search)}" placeholder="Buscar produto…" autocomplete="off" oninput="searchProducts(this.value)"></label></div>${categoryFilterControl}<div id="catalogGrid" class="grid catalog-grid" style="margin-top:14px">${list.map(productCard).join('')||'<div class="catalog-empty"><div class="empty-icon">'+icon('grid','md')+'</div><h3>Nenhum produto encontrado nesta categoria.</h3><p>Escolha outra categoria no filtro para continuar explorando o catálogo.</p></div>'}</div>`
 }
 
 function toggleCategoryFilter(){state.categoryFilterOpen=!state.categoryFilterOpen;render();}
@@ -4094,6 +4094,13 @@ button .icon{display:inline-flex;flex:none}
 .catalog-search input{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;border-radius:0;outline:0!important;width:100%;min-width:0;max-width:none;color:var(--text);font-size:1rem}
 .catalog-search:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px rgba(198,160,74,.12)}
 @media (max-width:560px){.catalog-search{width:100%;height:46px}}
+</style>
+
+<style>
+/* Rodada 1e — busca do catálogo idêntica à do vendedor, largura proporcional */
+.catalog-search{width:min(370px,100%);flex:none}
+.catalog-search input{font-size:1rem}
+@media (max-width:560px){.catalog-search{width:100%}}
 </style>
 </body></html>
 
