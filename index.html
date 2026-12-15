@@ -1351,12 +1351,12 @@ function publicationLabel(p){const st=publicationStatus(p);return st==='draft'?'
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2400)}
 function guestCart(){try{return JSON.parse(localStorage.getItem(GUEST_CART)||'[]')}catch{return[]}}
 function saveGuestCart(){localStorage.setItem(GUEST_CART,JSON.stringify(cart))}
-function getProduct(id){return products.find(p=>p.id===id)||cartProducts[id]}
+function getProduct(id){return products.find(p=>p.id===id)||cartProducts[id]||favoriteProducts[id]}
 function isFavorite(id){return favorites.some(x=>x.product_id===id||x===id)}
 function guestFavorites(){try{return JSON.parse(localStorage.getItem(GUEST_FAVORITES)||'[]')}catch{return[]}}
 function saveGuestFavorites(){try{localStorage.setItem(GUEST_FAVORITES,JSON.stringify(favorites))}catch{}}
 function cartCount(){return cart.reduce((a,x)=>{const p=getProduct(x.product_id);return a+(p&&isProductPurchasable(p)?Math.min(Number(x.quantity)||0,Number(p.stock)||0):0)},0)}
-async function loadFavorites(){if(!session){favorites=guestFavorites();return}const r=await sb.from('favorites').select('product_id,created_at').eq('user_id',session.user.id).order('created_at',{ascending:false});if(r.error){console.error(r.error);favorites=[]}else favorites=r.data||[]}
+async function loadFavorites(){favoriteProducts={};if(!session){favorites=guestFavorites();return}const r=await sb.from('favorites').select('product_id,created_at').eq('user_id',session.user.id).order('created_at',{ascending:false});if(r.error){console.error(r.error);favorites=[]}else favorites=r.data||[];if(favorites.length){const pr=await sb.rpc('get_my_favorite_products');if(!pr.error)(pr.data||[]).forEach(p=>{p._image_url=p.image_path?sb.storage.from('product-images').getPublicUrl(p.image_path).data.publicUrl:null;favoriteProducts[p.id]=p});else console.error(pr.error)}}
 async function toggleFavorite(id){if(session&&guardAccountDeletion())return;const p=getProduct(id);if(!p)return;if(profile?.role==='admin')return toast('A Gestão não usa favoritos.');if(profile?.role==='seller'&&p.seller_id===profile.id)return toast('Seu próprio produto é gerenciado pela Área do vendedor.');if(!session){openAuth('login');return toast('Entre ou crie uma conta para adicionar favoritos.')}const exists=isFavorite(id);const r=exists?await sb.from('favorites').delete().eq('user_id',session.user.id).eq('product_id',id):await sb.from('favorites').insert({user_id:session.user.id,product_id:id});if(r.error)return toast(r.error.message);await loadFavorites();render();toast(isFavorite(id)?'Adicionado aos favoritos.':'Removido dos favoritos.')}
 function adminDetailActions(p){const mod=moderationStatus(p);if(mod==='pending_review')return `<button class="primary" onclick="reviewProduct('${p.id}',true)">Aprovar correção</button><button class="danger" onclick="openProductReviewReject('${p.id}')">Reprovar</button>`;if(mod==='suspended')return `<button class="secondary" onclick="reactivateProduct('${p.id}')">Reativar produto</button>`;return `${p.featured?`<button class="secondary" onclick="toggleFeatured('${p.id}',false)">Remover destaque</button>`:`<button class="secondary" onclick="toggleFeatured('${p.id}',true)">Destacar produto</button>`}<button class="danger" onclick="openProductSuspend('${p.id}')">Suspender produto</button>`;}
 function favoriteButton(id){if(profile?.role==='admin')return '';return `<button class="favorite-btn ${isFavorite(id)?'active':''}" aria-label="${isFavorite(id)?'Remover dos favoritos':'Adicionar aos favoritos'}" onclick="event.stopPropagation();toggleFavorite('${id}')">${icon('heart','sm')}</button>`}
@@ -2781,12 +2781,18 @@ function followedSellersPage(){
 
 function favoritesPage(){
  const ids=favorites.map(x=>x.product_id||x);
- const byId={};products.forEach(p=>byId[p.id]=p);
- const list=ids.map(id=>byId[id]).filter(p=>p&&p.active&&!(profile?.role==='seller'&&p.seller_id===profile.id));
+ const byId={};products.forEach(p=>byId[p.id]=p);Object.values(favoriteProducts).forEach(p=>{if(!byId[p.id])byId[p.id]=p});
+ const list=ids.map(id=>byId[id]).filter(p=>p&&!(profile?.role==='seller'&&p.seller_id===profile.id));
  if(!list.length)return `<div class="favorites-page"><div class="sectionhead"><div><h2>Favoritos</h2><div class="small">0 produto(s) salvo(s)</div></div></div><div class="panel favorites-empty"><div class="empty-icon">${icon('heart','lg')}</div><h3>Você ainda não salvou produtos</h3><p>Toque no coração em um produto para adicioná-lo aos seus favoritos.</p><button class="primary" onclick="go('products')">Explorar catálogo</button></div></div>`;
  return `<div class="sectionhead"><div><h2>Favoritos</h2><div class="small">${list.length} produto(s) salvo(s)</div></div></div><div class="fav-list">${list.map(favoriteRow).join('')}</div>`
 }
-function favoriteRow(p){const sale=salePrice(p),d=discountPct(p);return `<article class="fav-row">${favoriteButton(p.id)}<button type="button" class="fav-thumb" onclick="openProduct('${p.id}')" aria-label="Ver ${esc(p.name)}">${productImage(p,'thumb')}</button><div class="fav-info"><h3>${esc(p.name)}</h3>${affiliateUrl(p)?'<span class="affiliate-badge">Afiliado</span>':''}<div class="price-wrap">${d?`<span class="price old">${money(p.price)}</span><span class="price sale">${money(sale)}</span><span class="discount-badge">${d}% OFF</span>`:`<span class="price sale">${money(p.price)}</span>`}</div>${affiliateUrl(p)?'':`<div class="fav-stock">${productStockLabel(p)}</div>`}<div class="fav-actions"><button type="button" class="ghost" onclick="openProduct('${p.id}')">Ver produto</button>${affiliateUrl(p)?'':inCart(p.id)?`<button type="button" class="ghost in-cart-btn" onclick="go('cart')">${icon('check','sm')} Na sacola</button>`:`<button type="button" class="ghost" onclick="addCart('${p.id}',this)">Adicionar à sacola</button>`}</div></div></article>`}
+function favoriteRow(p){
+ const sale=salePrice(p),d=discountPct(p);
+ const soldOut=!affiliateUrl(p)&&p.active&&publicationStatus(p)==='published'&&moderationStatus(p)==='approved'&&Number(p.stock||0)<1;
+ const unavailable=!isProductPurchasable(p)&&!affiliateUrl(p);
+ const status=soldOut?'<span class="fav-unavailable">Esgotado</span>':unavailable?'<span class="fav-unavailable">Produto indisponível</span>':'';
+ return `<article class="fav-row ${unavailable?'is-unavailable':''}">${favoriteButton(p.id)}<button type="button" class="fav-thumb" onclick="openProduct('${p.id}')" aria-label="Ver ${esc(p.name)}">${productImage(p,'thumb')}</button><div class="fav-info"><h3>${esc(p.name)}</h3>${affiliateUrl(p)?'<span class="affiliate-badge">Afiliado</span>':''}<div class="price-wrap">${d?`<span class="price old">${money(p.price)}</span><span class="price sale">${money(sale)}</span><span class="discount-badge">${d}% OFF</span>`:`<span class="price sale">${money(p.price)}</span>`}</div>${status||(affiliateUrl(p)?'':`<div class="fav-stock">${productStockLabel(p)}</div>`)}<div class="fav-actions"><button type="button" class="ghost" onclick="openProduct('${p.id}')">Ver produto</button>${affiliateUrl(p)||unavailable?'':inCart(p.id)?`<button type="button" class="ghost in-cart-btn" onclick="go('cart')">${icon('check','sm')} Na sacola</button>`:`<button type="button" class="ghost" onclick="addCart('${p.id}',this)">Adicionar à sacola</button>`}</div></div></article>`;
+}
 
 function notificationTypeLabel(type){
  const map={
@@ -3141,6 +3147,7 @@ async function loadProfile(){
   }
   profile=r.data;
   await loadAccountDeletionStatus();
+  sb.rpc('notify_account_confirmed_if_needed').then(r=>{if(r.error)console.error(r.error)}).catch(e=>console.error(e));
   return true
 }
 async function verifyCurrentAccount(){
@@ -3186,7 +3193,7 @@ async function confirmPasswordChange(){
  if(a.length<6){state.modal=null;render();return toast('Use uma senha com pelo menos 6 caracteres.');}
  const r=await sb.auth.updateUser({password:a});
  if(r.error){state.modal=null;render();return toast(r.error.message||'Não foi possível mudar a senha.');}
- state.modal=null;clearCurrentFormDraft();changingPassword=false;saveNavigation();toast('Senha alterada com sucesso.');render();
+ await sb.rpc('notify_password_changed').catch(()=>{});state.modal=null;clearCurrentFormDraft();changingPassword=false;saveNavigation();toast('Senha alterada com sucesso.');render();
 }
 function passwordConfirmModal(){return `<div class="modalback chat-confirm-back" onclick="if(event.target===this){state.modal=null;render()}"><div class="modal chat-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="passwordConfirmTitle"><div class="sectionhead"><div><div class="eyebrow">Segurança</div><h2 id="passwordConfirmTitle">Mudar a senha?</h2></div><button type="button" class="iconbtn" onclick="state.modal=null;render()" aria-label="Fechar">${icon('x')}</button></div><p class="chat-confirm-text">Sua senha atual deixará de funcionar e você passará a entrar com a nova senha.</p><div class="actions chat-confirm-actions"><button type="button" class="secondary" onclick="state.modal=null;render()">Cancelar</button><button type="button" class="primary" onclick="confirmPasswordChange()">Mudar senha</button></div></div></div>`}
 async function requestSeller(){if(guardAccountDeletion())return;if(profile?.role!=='client')return;const type=$('sellerRequestType')?.value.trim()||'';if(!type)return toast('Informe o tipo de produto que pretende vender.');if(mySellerRequest?.status==='pending')return toast('Sua solicitação já está em análise.');const r=await sb.from('seller_requests').insert({user_id:profile.id,product_type:type});if(r.error)return toast(r.error.message.includes('duplicate')?'Sua solicitação já está pendente.':r.error.message);clearCurrentFormDraft();state.modal=null;saveNavigation();await refresh();toast('Solicitação enviada à Gestão. Aguarde a análise.')}
@@ -3252,7 +3259,7 @@ function deleteProduct(id){if(guardAccountDeletion())return;const p=getProduct(i
 async function deleteProductFromForm(id){await closeProductForm();deleteProduct(id)}
 function deleteProductConfirmModal(m){const p=getProduct(m?.id);const name=p?.name||'este produto';return `<div class="modalback chat-confirm-back" onclick="if(event.target===this){state.modal=null;render()}"><div class="modal chat-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="deleteProductTitle"><div class="sectionhead"><div><div class="eyebrow">Área do vendedor</div><h2 id="deleteProductTitle">Excluir produto?</h2></div><button type="button" class="iconbtn" onclick="state.modal=null;render()" aria-label="Fechar">${icon('x')}</button></div><p class="chat-confirm-text">“${esc(name)}” será excluído permanentemente, incluindo suas imagens. Essa ação não poderá ser desfeita.</p><div class="actions chat-confirm-actions"><button type="button" class="secondary" onclick="state.modal=null;render()">Cancelar</button><button type="button" class="danger" onclick="confirmDeleteProduct()">Excluir</button></div></div></div>`}
 async function confirmDeleteProduct(){if(guardAccountDeletion())return;const m=state.modal;if(m?.type!=='deleteProduct'||!m?.id)return;const id=m.id,p=getProduct(id);if(!p)return;if(p.seller_id!==profile?.id)return toast('Sem permissão.');const paths=images.filter(x=>x.product_id===id&&x.storage_path).map(x=>x.storage_path);const r=await sb.from('products').delete().eq('id',id);if(r.error)return toast(r.error.message);if(paths.length){try{await sb.storage.from('product-images').remove(paths)}catch(e){console.error('remove product images',e)}}state.modal=null;await refresh();toast('Produto excluído.')}
-const cartAddingIds=new Set();const followBusyIds=new Set();let cartProducts={};
+const cartAddingIds=new Set();const followBusyIds=new Set();let cartProducts={};let favoriteProducts={};
 function formatWhatsAppDisplay(v){const d=String(v||'').replace(/\D/g,'');if(!d)return '';const n=d.length>=12&&d.startsWith('55')?d.slice(2):d;if(n.length===11)return `(${n.slice(0,2)}) ${n.slice(2,7)}-${n.slice(7)}`;if(n.length===10)return `(${n.slice(0,2)}) ${n.slice(2,6)}-${n.slice(6)}`;return String(v);}
 function maskWhatsApp(el){let d=el.value.replace(/\D/g,'');if(d.length>11&&d.startsWith('55'))d=d.slice(2);d=d.slice(0,11);let v=d;if(d.length>10)v=`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;else if(d.length>6)v=`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`;else if(d.length>2)v=`(${d.slice(0,2)}) ${d.slice(2)}`;el.value=v;}
 function normalizeWhatsApp(v){let d=String(v||'').replace(/\D/g,'');if(d.length===10||d.length===11)d='55'+d;return d;}
@@ -3454,7 +3461,7 @@ async function resendConfirmationFromPage(){
 }
 
 function recoveryPage(){return `<section class="panel recovery-page" style="max-width:720px;margin:30px auto"><div class="profile-hero" style="margin-bottom:18px"><div class="profile-avatar">${icon('lock','lg')}</div><div><div class="eyebrow">Recuperação de acesso</div><h1 style="margin:2px 0 3px">Definir nova senha</h1><p class="small">Escolha uma nova senha para voltar a acessar sua conta com segurança.</p></div></div><div class="notice">Use pelo menos 6 caracteres. Esta senha será salva somente na sua conta.</div>${passwordField('recoveryPass','Nova senha','Mínimo de 6 caracteres','new-password')}${passwordField('recoveryPass2','Confirmar nova senha','Repita a nova senha','new-password')}<button type="button" class="primary" style="width:100%" onclick="saveRecoveryPassword()">Salvar nova senha</button></section>`}
-async function saveRecoveryPassword(){if(!session)return toast('A sessão de recuperação não está disponível. Solicite um novo link.');const a=$('recoveryPass')?.value||'',b=$('recoveryPass2')?.value||'';if(a.length<6)return toast('Use uma senha com pelo menos 6 caracteres.');if(a!==b)return toast('As senhas não conferem.');const r=await sb.auth.updateUser({password:a});if(r.error)return toast(r.error.message||'Não foi possível alterar a senha.');state.recoveryReady=false;history.replaceState({},document.title,location.pathname+location.search);state.page='account';render();toast('Senha alterada com sucesso. Você já pode entrar normalmente.')}
+async function saveRecoveryPassword(){if(!session)return toast('A sessão de recuperação não está disponível. Solicite um novo link.');const a=$('recoveryPass')?.value||'',b=$('recoveryPass2')?.value||'';if(a.length<6)return toast('Use uma senha com pelo menos 6 caracteres.');if(a!==b)return toast('As senhas não conferem.');const r=await sb.auth.updateUser({password:a});if(r.error)return toast(r.error.message||'Não foi possível alterar a senha.');await sb.rpc('notify_password_changed').catch(()=>{});state.recoveryReady=false;history.replaceState({},document.title,location.pathname+location.search);state.page='account';render();toast('Senha alterada com sucesso. Você já pode entrar normalmente.')}
 
 function render(){
   const token=++renderToken;
@@ -4379,6 +4386,11 @@ html[data-theme="dark"] .stock-out{background:rgba(242,139,130,.14);color:#F28B8
 .push-sheet .push-actions button{flex:1}
 .push-sheet-close{width:100%;margin-top:14px}
 @media(min-width:700px){.push-sheet-back{align-items:center;padding:20px}.push-sheet{border-radius:24px}}
+</style>
+
+<style>
+.fav-unavailable{display:inline-flex;width:fit-content;padding:5px 10px;border-radius:999px;background:rgba(180,35,24,.10);color:#b42318;font-size:.8rem;font-weight:800}
+.fav-row.is-unavailable .fav-thumb img{filter:grayscale(.35);opacity:.82}
 </style>
 </body></html>
 
