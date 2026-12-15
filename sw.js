@@ -17,7 +17,7 @@ self.addEventListener('push', (event) => {
   const options = {
     body: payload.body || 'Você tem uma nova notificação na ZAYRON.',
     icon: 'https://zobbsxfsyioihqggyqbg.supabase.co/storage/v1/object/public/brand/zayron-icon-192.png?v=9',
-    badge: 'https://zobbsxfsyioihqggyqbg.supabase.co/storage/v1/object/public/brand/badge-z.png',
+    badge: 'https://zobbsxfsyioihqggyqbg.supabase.co/storage/v1/object/public/brand/badge-z.png?v=2',
     tag: payload.tag || 'zayron-notification',
     renotify: true,
     data: {
