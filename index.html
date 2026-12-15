@@ -876,6 +876,7 @@ const SUPABASE_URL='https://zobbsxfsyioihqggyqbg.supabase.co';
    Nunca substitua por service_role ou por uma secret key. */
 const SUPABASE_ANON_KEY='sb_publishable_qvPwtwwyFQpM3h6uD0A1Vw_WCDeHjce';
 const SUPABASE_PUBLISHABLE_KEY=SUPABASE_ANON_KEY;
+const VAPID_PUBLIC_KEY='BP6A4ByBy5EEKou-wsDixos5jNzdU5SBvLE_lChR8yx-IZc8B9NCRJZRTILCRhCm2iNhiiwczXTXZ1RKJ9Trl_s';
 const APP_URL='https://zuppja.github.io/zayron/';
 const PENDING_CONFIRMATION_EMAIL='zayron-pending-confirmation-email-v1';
 const AUTH_DIAGNOSTIC={
@@ -1379,7 +1380,7 @@ async function loadAll(){
   if(session){await loadDbCart();const [sr,nr,fr]=await Promise.all([sb.from('seller_requests').select('id,user_id,status,product_type,rejection_reason,requested_at,reviewed_at').eq('user_id',session.user.id).order('requested_at',{ascending:false}).limit(1),sb.from('notifications').select('id,type,title,message,read_at,created_at,data').eq('user_id',session.user.id).order('created_at',{ascending:false}).limit(100),sb.from('seller_follows').select('seller_id').eq('user_id',session.user.id)]);mySellerRequest=sr.error?null:(sr.data?.[0]||null);notifications=nr.error?[]:(nr.data||[]);followedSellers=fr.error?[]:(fr.data||[]).map(x=>x.seller_id)}else{cart=guestCart();mySellerRequest=null;notifications=[];followedSellers=[];sellerChats=[];}await loadFavorites();
 }
 function scrollPageTop(){try{window.scrollTo({top:0,left:0,behavior:'instant'});}catch(e){window.scrollTo(0,0);}}
-function go(p){if(p==='catalog')p='products';if(p==='support'){p=profile?.role==='admin'?'supportCenter':'sellerChats';if(p==='sellerChats')state.activeSection='support';}saveCurrentFormDraft();if(state.modal?.type==='product')resetProductImageEditor();state.page=p;if(p==='products')state.category='Todos';state.selected=null;state.sellerId=null;state.modal=null;state.drawer=false;state.categoryFilterOpen=false;state.chatMenuOpen=false;state.chatFilterMenuOpen=false;state.chatMessageMenuId=null;state.chatEditingMessageId=null;state.newMessagesCount=0;state.supportDraft=false;state.sellerChatDraft=null;if(p!=='sellerShop')state.sellerCategory='Todos';if(!['sellerChats','supportCenter'].includes(p)){state.selectedConversationId=null;state.selectedConversation=null;state.composerValue='';chatMessages=[];}else{state.chatOffset=0;state.chatTotal=0;state.chatHasMore=false;normalizeChatSection();}saveNavigation();render();scrollPageTop();if(session&&['sellerChats','supportCenter'].includes(p)){void loadSellerChatSectionCounts({silent:true});void loadSellerChats({reset:true,silent:true});}}
+function go(p){if(p==='catalog')p='products';if(session&&['notifications','account'].includes(p))setTimeout(()=>refreshPushState(),0);if(p==='support'){p=profile?.role==='admin'?'supportCenter':'sellerChats';if(p==='sellerChats')state.activeSection='support';}saveCurrentFormDraft();if(state.modal?.type==='product')resetProductImageEditor();state.page=p;if(p==='products')state.category='Todos';state.selected=null;state.sellerId=null;state.modal=null;state.drawer=false;state.categoryFilterOpen=false;state.chatMenuOpen=false;state.chatFilterMenuOpen=false;state.chatMessageMenuId=null;state.chatEditingMessageId=null;state.newMessagesCount=0;state.supportDraft=false;state.sellerChatDraft=null;if(p!=='sellerShop')state.sellerCategory='Todos';if(!['sellerChats','supportCenter'].includes(p)){state.selectedConversationId=null;state.selectedConversation=null;state.composerValue='';chatMessages=[];}else{state.chatOffset=0;state.chatTotal=0;state.chatHasMore=false;normalizeChatSection();}saveNavigation();render();scrollPageTop();if(session&&['sellerChats','supportCenter'].includes(p)){void loadSellerChatSectionCounts({silent:true});void loadSellerChats({reset:true,silent:true});}}
 async function loadDbCart(){const r=await sb.from('cart_items').select('product_id,quantity,created_at').eq('user_id',session.user.id).order('created_at',{ascending:false});if(r.error){toast(r.error.message);return}cart=r.data||[];cartProducts={};if(cart.length){const pr=await sb.rpc('get_my_cart_products');if(!pr.error)(pr.data||[]).forEach(p=>{p._image_url=p.image_path?sb.storage.from('product-images').getPublicUrl(p.image_path).data.publicUrl:null;cartProducts[p.id]=p});}}
 function refreshHeaderNotificationDom(){
  const btn=document.querySelector('.notification-bell');if(!btn)return;
@@ -2479,6 +2480,7 @@ function account(){
     <div class="profile-card-head"><div><span class="eyebrow">Segurança</span><h3>Acesso e senha</h3></div></div>
     <p class="small">Mude sua senha para proteger o acesso à sua conta.</p>
     ${changingPassword?`<div class="formgrid">${passwordField('profilePass','Nova senha','Insira sua nova senha','new-password')}${passwordField('profilePass2','Confirmar nova senha','Repita sua nova senha','new-password')}</div><div class="profile-edit-bottom"><button class="primary" type="button" onclick="saveProfilePassword()">Mudar senha</button><button class="secondary" type="button" onclick="saveCurrentFormDraft();changingPassword=false;clearCurrentFormDraft();saveNavigation();render()">Cancelar</button></div>`:`<div class="profile-links"><button class="secondary" type="button" onclick="changingPassword=true;saveNavigation();render()">${icon('lock','sm')}<span>Mudar senha</span></button></div>`}
+    ${pushSettingsHtml()}
     ${accountDeletionSecurityHtml()}
    </section>
    <section class="profile-card">
@@ -2811,11 +2813,11 @@ function notificationTypeLabel(type){
   admin_new_product:'Novo produto',
   admin_seller_request_new:'Nova solicitação de vendedor',
   admin_category_request_new:'Nova solicitação de categoria',
-  password_changed:'Segurança',account_deletion_requested:'Exclusão de conta',account_deletion_cancelled:'Exclusão cancelada',account_deletion_completed:'Conta excluída',category_request_approved:'Solicitação de categoria',category_request_rejected:'Solicitação de categoria'
+  password_changed:'Segurança',account_deletion_requested:'Exclusão de conta',account_deletion_cancelled:'Exclusão cancelada',account_deletion_completed:'Conta excluída',category_request_approved:'Solicitação de categoria',category_request_rejected:'Solicitação de categoria',push_test:'Teste de notificação'
  };
  return map[type]||'Notificação';
 }
-function notificationIcon(type){return {seller_request_approved:'store',seller_request_rejected:'store',category_request_approved:'grid',category_request_rejected:'grid',product_review_approved:'check',product_review_rejected:'alertTriangle',product_suspended:'eyeoff',product_reactivated:'eye',product_added_to_cart:'bag',product_price_changed:'tag',new_user:'user',account_suspended:'shield',account_confirmed:'shield',admin_announcement:'bell',admin_seller_announcement:'store',admin_user_message:'mail',seller_new_comment:'comment',seller_new_follower:'heart',seller_product_out_of_stock:'box',seller_low_stock:'alertTriangle',seller_chat_message:'messageCircle',support_message:'comment',admin_new_product:'box',admin_seller_request_new:'store',admin_category_request_new:'grid',password_changed:'lock',account_deletion_requested:'alertTriangle',account_deletion_cancelled:'check',account_deletion_completed:'shield'}[type]||'bell';}
+function notificationIcon(type){return {seller_request_approved:'store',seller_request_rejected:'store',category_request_approved:'grid',category_request_rejected:'grid',product_review_approved:'check',product_review_rejected:'alertTriangle',product_suspended:'eyeoff',product_reactivated:'eye',product_added_to_cart:'bag',product_price_changed:'tag',new_user:'user',account_suspended:'shield',account_confirmed:'shield',admin_announcement:'bell',admin_seller_announcement:'store',admin_user_message:'mail',seller_new_comment:'comment',seller_new_follower:'heart',seller_product_out_of_stock:'box',seller_low_stock:'alertTriangle',seller_chat_message:'messageCircle',support_message:'comment',admin_new_product:'box',admin_seller_request_new:'store',admin_category_request_new:'grid',password_changed:'lock',account_deletion_requested:'alertTriangle',account_deletion_cancelled:'check',account_deletion_completed:'shield',push_test:'bell'}[type]||'bell';}
 function notificationActionLabel(n){const d=n.data||{};if(d.product_id){if(profile?.role==='seller'&&['product_suspended','product_reactivated','product_review_approved','product_review_rejected','product_added_to_cart','seller_product_out_of_stock','seller_low_stock'].includes(n.type))return 'Ver área do vendedor';return 'Ver produto';}if(['seller_chat_message','support_message'].includes(n.type)&&d.chat_id)return profile?.role==='admin'?'Central de Suporte':'Abrir atendimento';if(n.type==='seller_request_approved')return 'Ver área do vendedor';if(['category_request_approved','category_request_rejected'].includes(n.type)&&profile?.role==='seller')return 'Ver área do vendedor';if(profile?.role==='admin'&&['new_user','account_suspended','admin_new_product','admin_seller_request_new','admin_category_request_new','account_deletion_requested','account_deletion_cancelled','account_deletion_completed'].includes(n.type))return 'Ver Gestão';return '';}
 async function openNotification(id){
  const n=notifications.find(x=>x.id===id);if(!n)return;
@@ -2853,6 +2855,105 @@ function notificationDateGroupLabel(dateStr){
  if(diff===1)return 'Ontem';
  return 'Anteriores';
 }
+
+let pushUi={status:'unknown',endpoint:'',categories:{messages:true,seller:true,security:true,price:false,social:false,announcements:false}};
+function pushSupported(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window}
+function isIosDevice(){return /iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+function isStandaloneApp(){return window.matchMedia?.('(display-mode: standalone)')?.matches||window.navigator.standalone===true}
+function storedPushCategories(){try{return {...pushUi.categories,...JSON.parse(localStorage.getItem('zayron-push-categories')||'{}'),security:true}}catch{return {...pushUi.categories,security:true}}}
+function savePushCategories(){try{localStorage.setItem('zayron-push-categories',JSON.stringify(pushUi.categories))}catch{}}
+function base64UrlToUint8Array(value){const padding='='.repeat((4-value.length%4)%4);const base64=(value+padding).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(base64);return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)))}
+function arrayBufferToBase64Url(buffer){const bytes=new Uint8Array(buffer);let binary='';bytes.forEach(b=>binary+=String.fromCharCode(b));return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+async function pushRegistration(){return navigator.serviceWorker.register('/zayron/sw.js',{scope:'/zayron/'})}
+async function refreshPushState(renderAfter=true){
+ pushUi.categories=storedPushCategories();
+ if(!session){pushUi.status='logged-out';pushUi.endpoint='';if(renderAfter)render();return}
+ if(!pushSupported()){pushUi.status=isIosDevice()&&!isStandaloneApp()?'ios-install':'unsupported';pushUi.endpoint='';if(renderAfter)render();return}
+ try{
+  const reg=await pushRegistration();
+  const sub=await reg.pushManager.getSubscription();
+  pushUi.endpoint=sub?.endpoint||'';
+  pushUi.status=Notification.permission==='denied'?'denied':sub?'enabled':'disabled';
+ }catch(e){console.error('push state',e);pushUi.status='error';pushUi.endpoint=''}
+ if(renderAfter)render();
+}
+async function registerCurrentPushSubscription(sub){
+ const key=sub.getKey('p256dh'),auth=sub.getKey('auth');
+ if(!key||!auth)throw new Error('Inscrição push incompleta.');
+ const r=await sb.rpc('register_push_subscription',{
+  p_endpoint:sub.endpoint,
+  p_p256dh:arrayBufferToBase64Url(key),
+  p_auth:arrayBufferToBase64Url(auth),
+  p_user_agent:navigator.userAgent,
+  p_categories:pushUi.categories
+ });
+ if(r.error)throw r.error;
+ pushUi.endpoint=sub.endpoint;pushUi.status='enabled';
+}
+async function enablePushNotifications(){
+ if(!session)return openAuth('login');
+ if(!pushSupported())return toast(isIosDevice()?'No iPhone, adicione a ZAYRON à Tela de Início e abra pelo ícone para ativar.':'Este navegador não suporta notificações push.');
+ try{
+  const permission=await Notification.requestPermission();
+  if(permission!=='granted'){pushUi.status=permission==='denied'?'denied':'disabled';render();return toast('Permissão de notificação não concedida.')}
+  const reg=await pushRegistration();
+  await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToUint8Array(VAPID_PUBLIC_KEY)});
+  await registerCurrentPushSubscription(sub);
+  render();toast('Notificações ativadas neste aparelho.');
+ }catch(e){console.error('enable push',e);toast(e.message||'Não foi possível ativar as notificações.');await refreshPushState()}
+}
+async function disablePushNotifications(){
+ try{
+  const reg=await pushRegistration();
+  const sub=await reg.pushManager.getSubscription();
+  if(sub){
+   if(session)await sb.rpc('unregister_push_subscription',{p_endpoint:sub.endpoint});
+   await sub.unsubscribe();
+  }
+  pushUi.status='disabled';pushUi.endpoint='';render();toast('Notificações desativadas neste aparelho.');
+ }catch(e){console.error('disable push',e);toast('Não foi possível desativar as notificações.')}
+}
+async function updatePushCategory(key,checked){
+ pushUi.categories={...pushUi.categories,[key]:!!checked,security:true};savePushCategories();
+ if(pushUi.endpoint&&session){
+  const r=await sb.rpc('update_push_categories',{p_endpoint:pushUi.endpoint,p_categories:pushUi.categories});
+  if(r.error)toast('Não foi possível salvar a preferência.');
+ }
+ render();
+}
+async function sendPushTest(){
+ if(pushUi.status!=='enabled')return toast('Ative as notificações neste aparelho primeiro.');
+ const r=await sb.rpc('request_push_test');
+ if(r.error)return toast(r.error.message||'Não foi possível enviar o teste.');
+ toast('Teste enviado. Ele deve aparecer neste aparelho em instantes.');
+}
+function pushSettingsHtml(){
+ if(!session)return '';
+ const c=pushUi.categories;
+ const check=(key,label,desc)=>`<label class="push-category"><input type="checkbox" ${c[key]?'checked':''} onchange="updatePushCategory('${key}',this.checked)"><span><b>${label}</b><small>${desc}</small></span></label>`;
+ let action='';
+ if(pushUi.status==='enabled')action=`<div class="push-actions"><button type="button" class="primary" onclick="sendPushTest()">Enviar teste</button><button type="button" class="secondary" onclick="disablePushNotifications()">Desativar neste aparelho</button></div>`;
+ else if(pushUi.status==='denied')action=`<p class="small push-help">As notificações estão bloqueadas para a ZAYRON neste aparelho. Libere nas configurações do navegador ou do sistema e volte aqui.</p>`;
+ else if(pushUi.status==='ios-install')action=`<p class="small push-help">No iPhone ou iPad, toque em Compartilhar, escolha <b>Adicionar à Tela de Início</b>, abra a ZAYRON pelo ícone e ative as notificações por lá.</p>`;
+ else if(pushUi.status==='unsupported')action=`<p class="small push-help">Este navegador não suporta notificações push. As notificações continuam aparecendo dentro da loja.</p>`;
+ else action=`<div class="push-actions"><button type="button" class="primary" onclick="enablePushNotifications()">${icon('bell','sm')}<span>Ativar notificações</span></button></div>`;
+ return `<section class="panel push-settings">
+  <div class="push-settings-head"><div><span class="eyebrow">Neste aparelho</span><h2>Notificações push</h2><p class="small">Receba avisos importantes mesmo com a loja fechada. Cada aparelho precisa ativar separadamente.</p></div><span class="push-status ${pushUi.status==='enabled'?'on':''}">${pushUi.status==='enabled'?'Ativado':'Desativado'}</span></div>
+  ${action}
+  <div class="push-categories">
+   ${check('messages','Mensagens e suporte','Conversas com lojas e respostas do suporte.')}
+   ${check('seller','Atividades da loja','Produtos, estoque, moderação e solicitações.')}
+   <label class="push-category"><input type="checkbox" checked disabled><span><b>Segurança e Gestão</b><small>Avisos importantes da conta e da Gestão.</small></span></label>
+   ${check('price','Preço reduzido','Produtos favoritos ou na sacola que baixarem de preço.')}
+   ${check('social','Comentários e seguidores','Comentários, novos seguidores e produtos na sacola.')}
+   ${check('announcements','Anúncios','Comunicados gerais da ZAYRON.')}
+  </div>
+ </section>`;
+}
+if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('message',event=>{if(event.data?.type==='zayron-push-subscription-changed'&&session)refreshPushState(false)});}
+
 function notificationsPage(){
  if(!session)return `<div class="panel"><div class="empty"><h2>Notificações</h2><p>Entre na sua conta para acessar suas notificações.</p><button class="primary" onclick="openAuth()">Entrar</button></div></div>`;
  const unread=notifications.filter(n=>!n.read_at).length;
@@ -2876,6 +2977,7 @@ function notificationsPage(){
  const emptyTitle='Nenhuma notificação';
  return `<div class="notifications-page">
   <div class="sectionhead notifications-page-head"><div><h1>Notificações${unread?` <span class="badge notification-count">${unread}</span>`:''}</h1><p class="small">Acompanhe avisos da Gestão, mudanças nos produtos e atividades relacionadas à sua conta.</p></div><div class="notification-actions"><button type="button" class="mini" onclick="markNotificationsRead()" ${unread?'':'disabled'}>Marcar todas como lidas</button><button type="button" class="mini notification-clear" onclick="clearNotifications()" ${notifications.length?'':'disabled'}>Limpar todas</button></div></div>
+  ${pushSettingsHtml()}
   ${filtered.length?groupsHtml:`<section class="panel notification-empty"><div class="empty"><div class="empty-icon">${icon('bell','lg')}</div><h2>${emptyTitle}</h2><p>Quando houver um novo aviso, ele aparecerá aqui.</p></div></section>`}
  </div>`;
 }
@@ -3050,7 +3152,7 @@ async function clearNotifications(){if(!session||!notifications.length)return to
 async function sendAdminAnnouncement(){if(profile?.role!=='admin')return;const audience=$('adminAnnouncementAudience')?.value||'all',title=$('adminAnnouncementTitle')?.value.trim()||'',message=$('adminAnnouncementMessage')?.value.trim()||'';if(!title)return toast('Informe o título do anúncio.');if(!message)return toast('Informe a mensagem do anúncio.');if(!validateLimitedValue(title,TEXT_LIMITS.announcementTitle,'O título do anúncio'))return;if(!validateLimitedValue(message,TEXT_LIMITS.announcementMessage,'A mensagem do anúncio'))return;const target=audience==='sellers'?'os vendedores ativos':'todos os usuários';if(!confirm(`Enviar este anúncio para ${target}?`))return;const rpc=audience==='sellers'?'send_admin_seller_announcement':'send_admin_announcement';const r=await sb.rpc(rpc,{p_title:title,p_message:message});if(r.error)return toast(r.error.message||'Não foi possível enviar o anúncio.');clearCurrentFormDraft();if($('adminAnnouncementTitle'))$('adminAnnouncementTitle').value='';if($('adminAnnouncementMessage'))$('adminAnnouncementMessage').value='';syncAllLimitedFields();await refresh();toast(`Anúncio enviado para ${Number(r.data||0)} destinatário(s).`)}
 async function sendUserNotification(id){if(profile?.role!=='admin')return;const u=window.__adminUsers?.find(x=>x.id===id);if(!u)return toast('Usuário não encontrado.');const title=$('adminUserNotificationTitle')?.value.trim()||'',message=$('adminUserNotificationMessage')?.value.trim()||'';if(!title)return toast('Informe o título da notificação.');if(!message)return toast('Informe a mensagem da notificação.');if(!validateLimitedValue(title,TEXT_LIMITS.userNotificationTitle,'O título da notificação'))return;if(!validateLimitedValue(message,TEXT_LIMITS.userNotificationMessage,'A mensagem da notificação'))return;if(!confirm(`Enviar esta notificação para ${u.name||'este usuário'}?`))return;const r=await sb.rpc('send_admin_user_notification',{p_user_id:id,p_title:title,p_message:message});if(r.error)return toast(r.error.message||'Não foi possível enviar a notificação.');state.modal=null;await refresh();toast('Notificação enviada para o usuário.')}
 function logoutConfirmModal(){return `<div class="modalback chat-confirm-back" onclick="if(event.target===this){state.modal=null;render()}"><div class="modal chat-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="logoutTitle"><div class="sectionhead"><div><div class="eyebrow">Conta</div><h2 id="logoutTitle">Sair da conta?</h2></div><button type="button" class="iconbtn" onclick="state.modal=null;render()" aria-label="Fechar">${icon('x')}</button></div><p class="chat-confirm-text">Você precisará entrar novamente para acessar sua conta.</p><div class="actions chat-confirm-actions"><button type="button" class="secondary" onclick="state.modal=null;render()">Cancelar</button><button type="button" class="danger" onclick="confirmLogout()">Sair</button></div></div></div>`}
-async function confirmLogout(){state.modal=null;const r=await sb.auth.signOut();if(r.error)return toast('Não foi possível sair da conta.');session=null;profile=null;accountDeletion=null;cart=[];saveGuestCart();state.page='home';state.accessRecovered=false;state.recoveryReady=false;render();toast('Sessão encerrada.')}
+async function confirmLogout(){state.modal=null;try{const reg=await pushRegistration();const sub=await reg.pushManager.getSubscription();if(sub&&session)await sb.rpc('unregister_push_subscription',{p_endpoint:sub.endpoint});}catch(e){console.error('push logout',e)}const r=await sb.auth.signOut();if(r.error)return toast('Não foi possível sair da conta.');session=null;profile=null;accountDeletion=null;pushUi.status='logged-out';pushUi.endpoint='';cart=[];saveGuestCart();state.page='home';state.accessRecovered=false;state.recoveryReady=false;render();toast('Sessão encerrada.')}
 function logout(){state.modal={type:'logout'};render()}
 async function saveSellerInfo(){if(guardAccountDeletion())return;
  if(profile?.role!=='seller')return toast('Sem permissão.');
@@ -3469,7 +3571,7 @@ async function bootstrap(){
   window.__authSubscription=authListener?.data?.subscription||null;
 }
 
-window.go=go;window.render=render;window.subscribeSellerChats=subscribeSellerChats;window.loadSellerChats=loadSellerChats;window.loadSellerChatSectionCounts=loadSellerChatSectionCounts;window.openSellerChat=openSellerChat;window.openSupportChat=openSupportChat;window.openAdminUserConversation=openAdminUserConversation;window.openSellerChatById=openSellerChatById;window.sendSellerChatMessage=sendSellerChatMessage;window.editSellerChatMessage=editSellerChatMessage;window.deleteSellerChatMessage=deleteSellerChatMessage;window.markSellerChatRead=markSellerChatRead;window.markSellerChatUnread=markSellerChatUnread;window.setSellerChatStatus=setSellerChatStatus;window.deleteSellerChat=deleteSellerChat;window.toggleChatMenu=toggleChatMenu;window.openChatMessageMenu=openChatMessageMenu;window.startChatMessagePress=startChatMessagePress;window.cancelChatMessagePress=cancelChatMessagePress;window.beginChatMessageEdit=beginChatMessageEdit;window.cancelChatMessageEdit=cancelChatMessageEdit;window.openChatConfirm=openChatConfirm;window.confirmChatAction=confirmChatAction;window.chatSearchChanged=chatSearchChanged;window.setChatSection=setChatSection;window.toggleChatFilterMenu=toggleChatFilterMenu;window.setChatFilter=setChatFilter;window.loadMoreSellerChats=loadMoreSellerChats;window.loadOlderChatMessages=loadOlderChatMessages;window.handleChatScroll=handleChatScroll;window.jumpToChatBottom=jumpToChatBottom;window.chatComposerKeydown=chatComposerKeydown;window.toggleSellerProductMenu=toggleSellerProductMenu;window.toggleCommentMenu=toggleCommentMenu;window.closeCommentMenus=closeCommentMenus;window.openCommentEdit=openCommentEdit;window.saveEditedComment=saveEditedComment;window.deleteOwnComment=deleteOwnComment;window.reportComment=reportComment;window.ignoreCommentReport=ignoreCommentReport;window.removeReportedComment=removeReportedComment;window.toggleSellerFollow=toggleSellerFollow;window.saveSellerInfo=saveSellerInfo;window.openUserNotification=openUserNotification;window.sendUserNotification=sendUserNotification;window.openSellerShop=openSellerShop;window.openSellerPreview=openSellerPreview;window.getComments=getComments;window.handleProductImageSelection=handleProductImageSelection;window.removeProductImage=removeProductImage;window.toggleFavorite=toggleFavorite;window.favoritesPage=favoritesPage;window.requestCategory=requestCategory;window.reviewCategoryRequest=reviewCategoryRequest;window.saveCategory=saveCategory;window.renameCategory=renameCategory;window.toggleCategory=toggleCategory;window.deleteCategory=deleteCategory;window.quickStock=quickStock;window.sellerCatalogSearch=sellerCatalogSearch;window.setSellerTab=setSellerTab;window.setSellerStockFilter=setSellerStockFilter;window.setSellerCategoryFilter=setSellerCategoryFilter;window.setSellerSort=setSellerSort;window.clearSellerCatalogFilters=clearSellerCatalogFilters;window.openSellerFilterSheet=openSellerFilterSheet;window.closeSellerFilterSheet=closeSellerFilterSheet;window.applySellerFilterSheet=applySellerFilterSheet;window.clearSellerMobileFilters=clearSellerMobileFilters;window.clearSellerStockFilter=clearSellerStockFilter;window.clearSellerCategoryFilter=clearSellerCategoryFilter;window.openSellerCategories=openSellerCategories;window.setSellerPublication=setSellerPublication;window.duplicateSellerProduct=duplicateSellerProduct;window.closeDrawer=closeDrawer;window.toggleTheme=toggleTheme;window.updateFileName=updateFileName;window.syncLimitedField=syncLimitedField;window.normalizeMoneyInput=normalizeMoneyInput;window.normalizeStockInput=normalizeStockInput;window.searchProducts=searchProducts;window.saveNavigation=saveNavigation;window.openAuth=openAuth;window.switchAuthMode=switchAuthMode;window.submitAuth=submitAuth;window.resendConfirmation=resendConfirmation;window.resendConfirmationFromPage=resendConfirmationFromPage;window.sendRecovery=sendRecovery;window.togglePassword=togglePassword;window.saveProfilePassword=saveProfilePassword;window.logout=logout;window.openAccountDeletion=openAccountDeletion;window.confirmAccountDeletion=confirmAccountDeletion;window.cancelAccountDeletion=cancelAccountDeletion;window.openCancelAccountDeletion=openCancelAccountDeletion;window.saveProfile=saveProfile;window.requestSeller=requestSeller;window.reviewRequest=reviewRequest;window.openSellerRequestForm=openSellerRequestForm;window.openSellerReject=openSellerReject;window.submitSellerReject=submitSellerReject;window.openProductSuspend=openProductSuspend;window.openProductReviewReject=openProductReviewReject;window.submitProductDecision=submitProductDecision;window.reviewProduct=reviewProduct;window.reactivateProduct=reactivateProduct;window.saveRecoveryPassword=saveRecoveryPassword;window.toggleUser=toggleUser;window.deleteUser=deleteUser;window.openProductForm=openProductForm;window.saveProduct=saveProduct;window.deleteProduct=deleteProduct;window.confirmDeleteProduct=confirmDeleteProduct;window.deleteProductFromForm=deleteProductFromForm;window.addCart=addCart;window.changeQty=changeQty;window.openWhatsAppSeller=openWhatsAppSeller;window.openWhatsAppSingle=openWhatsAppSingle;window.postComment=postComment;window.openProduct=openProduct;window.openNotification=openNotification;window.markNotificationRead=markNotificationRead;window.sendAdminAnnouncement=sendAdminAnnouncement;window.markNotificationsRead=markNotificationsRead;window.clearNotifications=clearNotifications;
+window.go=go;window.render=render;window.subscribeSellerChats=subscribeSellerChats;window.loadSellerChats=loadSellerChats;window.loadSellerChatSectionCounts=loadSellerChatSectionCounts;window.openSellerChat=openSellerChat;window.openSupportChat=openSupportChat;window.openAdminUserConversation=openAdminUserConversation;window.openSellerChatById=openSellerChatById;window.sendSellerChatMessage=sendSellerChatMessage;window.editSellerChatMessage=editSellerChatMessage;window.deleteSellerChatMessage=deleteSellerChatMessage;window.markSellerChatRead=markSellerChatRead;window.markSellerChatUnread=markSellerChatUnread;window.setSellerChatStatus=setSellerChatStatus;window.deleteSellerChat=deleteSellerChat;window.toggleChatMenu=toggleChatMenu;window.openChatMessageMenu=openChatMessageMenu;window.startChatMessagePress=startChatMessagePress;window.cancelChatMessagePress=cancelChatMessagePress;window.beginChatMessageEdit=beginChatMessageEdit;window.cancelChatMessageEdit=cancelChatMessageEdit;window.openChatConfirm=openChatConfirm;window.confirmChatAction=confirmChatAction;window.chatSearchChanged=chatSearchChanged;window.setChatSection=setChatSection;window.toggleChatFilterMenu=toggleChatFilterMenu;window.setChatFilter=setChatFilter;window.loadMoreSellerChats=loadMoreSellerChats;window.loadOlderChatMessages=loadOlderChatMessages;window.handleChatScroll=handleChatScroll;window.jumpToChatBottom=jumpToChatBottom;window.chatComposerKeydown=chatComposerKeydown;window.toggleSellerProductMenu=toggleSellerProductMenu;window.toggleCommentMenu=toggleCommentMenu;window.closeCommentMenus=closeCommentMenus;window.openCommentEdit=openCommentEdit;window.saveEditedComment=saveEditedComment;window.deleteOwnComment=deleteOwnComment;window.reportComment=reportComment;window.ignoreCommentReport=ignoreCommentReport;window.removeReportedComment=removeReportedComment;window.toggleSellerFollow=toggleSellerFollow;window.saveSellerInfo=saveSellerInfo;window.openUserNotification=openUserNotification;window.sendUserNotification=sendUserNotification;window.openSellerShop=openSellerShop;window.openSellerPreview=openSellerPreview;window.getComments=getComments;window.handleProductImageSelection=handleProductImageSelection;window.removeProductImage=removeProductImage;window.toggleFavorite=toggleFavorite;window.favoritesPage=favoritesPage;window.requestCategory=requestCategory;window.reviewCategoryRequest=reviewCategoryRequest;window.saveCategory=saveCategory;window.renameCategory=renameCategory;window.toggleCategory=toggleCategory;window.deleteCategory=deleteCategory;window.quickStock=quickStock;window.sellerCatalogSearch=sellerCatalogSearch;window.setSellerTab=setSellerTab;window.setSellerStockFilter=setSellerStockFilter;window.setSellerCategoryFilter=setSellerCategoryFilter;window.setSellerSort=setSellerSort;window.clearSellerCatalogFilters=clearSellerCatalogFilters;window.openSellerFilterSheet=openSellerFilterSheet;window.closeSellerFilterSheet=closeSellerFilterSheet;window.applySellerFilterSheet=applySellerFilterSheet;window.clearSellerMobileFilters=clearSellerMobileFilters;window.clearSellerStockFilter=clearSellerStockFilter;window.clearSellerCategoryFilter=clearSellerCategoryFilter;window.openSellerCategories=openSellerCategories;window.setSellerPublication=setSellerPublication;window.duplicateSellerProduct=duplicateSellerProduct;window.closeDrawer=closeDrawer;window.toggleTheme=toggleTheme;window.updateFileName=updateFileName;window.syncLimitedField=syncLimitedField;window.normalizeMoneyInput=normalizeMoneyInput;window.normalizeStockInput=normalizeStockInput;window.searchProducts=searchProducts;window.saveNavigation=saveNavigation;window.openAuth=openAuth;window.switchAuthMode=switchAuthMode;window.submitAuth=submitAuth;window.resendConfirmation=resendConfirmation;window.resendConfirmationFromPage=resendConfirmationFromPage;window.sendRecovery=sendRecovery;window.togglePassword=togglePassword;window.saveProfilePassword=saveProfilePassword;window.logout=logout;window.enablePushNotifications=enablePushNotifications;window.disablePushNotifications=disablePushNotifications;window.updatePushCategory=updatePushCategory;window.sendPushTest=sendPushTest;window.refreshPushState=refreshPushState;window.openAccountDeletion=openAccountDeletion;window.confirmAccountDeletion=confirmAccountDeletion;window.cancelAccountDeletion=cancelAccountDeletion;window.openCancelAccountDeletion=openCancelAccountDeletion;window.saveProfile=saveProfile;window.requestSeller=requestSeller;window.reviewRequest=reviewRequest;window.openSellerRequestForm=openSellerRequestForm;window.openSellerReject=openSellerReject;window.submitSellerReject=submitSellerReject;window.openProductSuspend=openProductSuspend;window.openProductReviewReject=openProductReviewReject;window.submitProductDecision=submitProductDecision;window.reviewProduct=reviewProduct;window.reactivateProduct=reactivateProduct;window.saveRecoveryPassword=saveRecoveryPassword;window.toggleUser=toggleUser;window.deleteUser=deleteUser;window.openProductForm=openProductForm;window.saveProduct=saveProduct;window.deleteProduct=deleteProduct;window.confirmDeleteProduct=confirmDeleteProduct;window.deleteProductFromForm=deleteProductFromForm;window.addCart=addCart;window.changeQty=changeQty;window.openWhatsAppSeller=openWhatsAppSeller;window.openWhatsAppSingle=openWhatsAppSingle;window.postComment=postComment;window.openProduct=openProduct;window.openNotification=openNotification;window.markNotificationRead=markNotificationRead;window.sendAdminAnnouncement=sendAdminAnnouncement;window.markNotificationsRead=markNotificationsRead;window.clearNotifications=clearNotifications;
 window.__fiosBootUiReady=false;
 $('app').innerHTML=header()+deletionBannerHtml()+`<main class="container"><div class="loading">Carregando…</div></main>`;
 window.__fiosBootUiReady=true;
@@ -4223,6 +4325,23 @@ html[data-theme="dark"] .stock-out{background:rgba(242,139,130,.14);color:#F28B8
 .account-deletion-check{display:flex;gap:10px;align-items:flex-start;margin:14px 0 18px;cursor:pointer}
 .account-deletion-check input{margin-top:3px;flex:0 0 auto}
 @media(max-width:640px){.account-deletion-banner{margin-left:12px;margin-right:12px;flex-direction:column;align-items:stretch}.account-deletion-banner button{width:100%}}
+</style>
+
+<style>
+.push-settings{margin:0 0 18px;padding:18px}
+.profile-card .push-settings{margin:18px 0 0;padding:14px;box-shadow:none}
+.push-settings-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.push-settings-head h2{margin:2px 0 6px;font-size:1.15rem}
+.push-status{flex:0 0 auto;padding:5px 10px;border-radius:999px;border:1px solid rgba(198,160,74,.45);font-size:.78rem;font-weight:700}
+.push-status.on{background:rgba(46,125,50,.14);border-color:rgba(46,125,50,.45)}
+.push-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.push-help{margin-top:12px}
+.push-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.push-category{display:flex;gap:10px;align-items:flex-start;padding:11px;border:1px solid rgba(198,160,74,.25);border-radius:12px;cursor:pointer}
+.push-category input{margin-top:3px;flex:0 0 auto}
+.push-category span{display:grid;gap:2px}
+.push-category small{opacity:.78;line-height:1.35}
+@media(max-width:640px){.push-categories{grid-template-columns:1fr}.push-actions button{flex:1}.push-settings-head{gap:10px}}
 </style>
 </body></html>
 
