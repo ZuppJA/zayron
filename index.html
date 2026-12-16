@@ -3382,9 +3382,9 @@ function authHashParams(){
 function markRecoveryPending(){try{sessionStorage.setItem('zayron_recovery_pending',String(Date.now()))}catch{}}
 function recoveryPending(){try{const t=Number(sessionStorage.getItem('zayron_recovery_pending')||0);return t&&Date.now()-t<60*60*1000}catch{return false}}
 function clearRecoveryPending(){try{sessionStorage.removeItem('zayron_recovery_pending')}catch{}}
-function setRecoveryLock(uid){try{localStorage.setItem('zayron_recovery_lock',JSON.stringify({uid:uid||'',ts:Date.now()}))}catch{}}
-function recoveryLockActive(uid){try{const l=JSON.parse(localStorage.getItem('zayron_recovery_lock')||'null');return !!(l&&Date.now()-l.ts<60*60*1000&&(!l.uid||!uid||l.uid===uid))}catch{return false}}
-function clearRecoveryLock(){try{localStorage.removeItem('zayron_recovery_lock')}catch{}}
+function setRecoveryLock(uid){try{sessionStorage.setItem('zayron_recovery_lock',JSON.stringify({uid:uid||'',ts:Date.now()}))}catch{}}
+function recoveryLockActive(uid){try{const l=JSON.parse(sessionStorage.getItem('zayron_recovery_lock')||'null');return !!(l&&Date.now()-l.ts<60*60*1000&&(!l.uid||!uid||l.uid===uid))}catch{return false}}
+function clearRecoveryLock(){try{sessionStorage.removeItem('zayron_recovery_lock')}catch{}}
 function friendlyAuthConfirmationError(code,description){
  const c=String(code||'').toLowerCase();
  const d=String(description||'').toLowerCase();
