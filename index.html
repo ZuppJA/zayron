@@ -1380,7 +1380,7 @@ async function loadAll(){
   if(session){await loadDbCart();const [sr,nr,fr]=await Promise.all([sb.from('seller_requests').select('id,user_id,status,product_type,rejection_reason,requested_at,reviewed_at').eq('user_id',session.user.id).order('requested_at',{ascending:false}).limit(1),sb.from('notifications').select('id,type,title,message,read_at,created_at,data').eq('user_id',session.user.id).order('created_at',{ascending:false}).limit(100),sb.from('seller_follows').select('seller_id').eq('user_id',session.user.id)]);mySellerRequest=sr.error?null:(sr.data?.[0]||null);notifications=nr.error?[]:(nr.data||[]);followedSellers=fr.error?[]:(fr.data||[]).map(x=>x.seller_id)}else{cart=guestCart();mySellerRequest=null;notifications=[];followedSellers=[];sellerChats=[];}await loadFavorites();
 }
 function scrollPageTop(){try{window.scrollTo({top:0,left:0,behavior:'instant'});}catch(e){window.scrollTo(0,0);}}
-function go(p){if(p==='catalog')p='products';if(session&&['notifications','account'].includes(p))setTimeout(()=>refreshPushState(),0);if(p==='support'){p=profile?.role==='admin'?'supportCenter':'sellerChats';if(p==='sellerChats')state.activeSection='support';}saveCurrentFormDraft();if(state.modal?.type==='product')resetProductImageEditor();state.page=p;if(p==='products')state.category='Todos';state.selected=null;state.sellerId=null;state.modal=null;state.drawer=false;state.categoryFilterOpen=false;state.chatMenuOpen=false;state.chatFilterMenuOpen=false;state.chatMessageMenuId=null;state.chatEditingMessageId=null;state.newMessagesCount=0;state.supportDraft=false;state.sellerChatDraft=null;if(p!=='sellerShop')state.sellerCategory='Todos';if(!['sellerChats','supportCenter'].includes(p)){state.selectedConversationId=null;state.selectedConversation=null;state.composerValue='';chatMessages=[];}else{state.chatOffset=0;state.chatTotal=0;state.chatHasMore=false;normalizeChatSection();}saveNavigation();render();scrollPageTop();if(session&&['sellerChats','supportCenter'].includes(p)){void loadSellerChatSectionCounts({silent:true});void loadSellerChats({reset:true,silent:true});}}
+function go(p){if(state.recoveryReady){render();return}if(p==='catalog')p='products';if(session&&['notifications','account'].includes(p))setTimeout(()=>refreshPushState(),0);if(p==='support'){p=profile?.role==='admin'?'supportCenter':'sellerChats';if(p==='sellerChats')state.activeSection='support';}saveCurrentFormDraft();if(state.modal?.type==='product')resetProductImageEditor();state.page=p;if(p==='products')state.category='Todos';state.selected=null;state.sellerId=null;state.modal=null;state.drawer=false;state.categoryFilterOpen=false;state.chatMenuOpen=false;state.chatFilterMenuOpen=false;state.chatMessageMenuId=null;state.chatEditingMessageId=null;state.newMessagesCount=0;state.supportDraft=false;state.sellerChatDraft=null;if(p!=='sellerShop')state.sellerCategory='Todos';if(!['sellerChats','supportCenter'].includes(p)){state.selectedConversationId=null;state.selectedConversation=null;state.composerValue='';chatMessages=[];}else{state.chatOffset=0;state.chatTotal=0;state.chatHasMore=false;normalizeChatSection();}saveNavigation();render();scrollPageTop();if(session&&['sellerChats','supportCenter'].includes(p)){void loadSellerChatSectionCounts({silent:true});void loadSellerChats({reset:true,silent:true});}}
 async function loadDbCart(){const r=await sb.from('cart_items').select('product_id,quantity,created_at').eq('user_id',session.user.id).order('created_at',{ascending:false});if(r.error){toast(r.error.message);return}cart=r.data||[];cartProducts={};if(cart.length){const pr=await sb.rpc('get_my_cart_products');if(!pr.error)(pr.data||[]).forEach(p=>{p._image_url=p.image_path?sb.storage.from('product-images').getPublicUrl(p.image_path).data.publicUrl:null;cartProducts[p.id]=p});}}
 function refreshHeaderNotificationDom(){
  const btn=document.querySelector('.notification-bell');if(!btn)return;
@@ -3083,7 +3083,7 @@ async function submitAuth(){
  }
 }
 async function resendConfirmation(){const email=$('authEmail')?.value.trim().toLowerCase();if(!email)return toast('Informe o e-mail.');rememberPendingConfirmationEmail(email);const r=await sb.auth.resend({type:'signup',email,options:{emailRedirectTo:APP_URL}});if(r.error)return toast(authEmailError(r.error,'Não foi possível reenviar a confirmação.'));toast('Novo e-mail de confirmação enviado. Verifique também Spam, Promoções e Lixeira.');}
-async function sendRecovery(){const email=$('authEmail')?.value.trim().toLowerCase();if(!email)return toast('Informe seu e-mail.');markRecoveryPending();const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:APP_URL});if(r.error)return toast(authEmailError(r.error,'Não foi possível solicitar a recuperação.'));state.modal=null;render();toast('Se o e-mail existir, enviaremos um link para recuperar o acesso. Verifique também Spam, Promoções e Lixeira.');}
+async function sendRecovery(){const email=$('authEmail')?.value.trim().toLowerCase();if(!email)return toast('Informe seu e-mail.');markRecoveryPending();const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:APP_URL+'?recovery=1'});if(r.error)return toast(authEmailError(r.error,'Não foi possível solicitar a recuperação.'));state.modal=null;render();toast('Se o e-mail existir, enviaremos um link para recuperar o acesso. Verifique também Spam, Promoções e Lixeira.');}
 async function forceLocalSignOut(message='Sua conta não está mais disponível. Você foi desconectado da ZAYRON.') {
   if(notificationChannel){try{await sb.removeChannel(notificationChannel)}catch(err){console.error('remove notification channel',err)}notificationChannel=null;}
   session=null;profile=null;accountDeletion=null;favorites=[];notifications=[];mySellerRequest=null;cart=[];
@@ -3555,7 +3555,7 @@ async function handleRecovery(){
    render();
    return true;
  }
- if(type==='recovery'||(params.get('code')&&recoveryPending())){
+ if(type==='recovery'||params.get('recovery')==='1'||(params.get('code')&&recoveryPending())){markRecoveryPending();
   const s=await sb.auth.getSession();
   if(!s.data.session){state.recoveryReady=false;render();return true}
   session=s.data.session;await loadProfile();
@@ -3581,10 +3581,13 @@ async function handleRecovery(){
 
 async function bootstrap(){
   restoreNavigation();
+  const bootParams=authHashParams();
+  if(bootParams.get('type')==='recovery'||bootParams.get('recovery')==='1'){markRecoveryPending();state.recoveryReady=true;}
   let initialSession=null;
   const sessionResult=await sb.auth.getSession();
   initialSession=sessionResult.data.session||null;
   session=initialSession;
+  if(session&&recoveryPending())state.recoveryReady=true;
   if(session){const valid=await loadProfile();if(!valid){appBooting=false;return;}}
   if(state.page==='admin'&&session&&profile?.role!=='admin')state.page='home';
   if(state.page==='supportCenter'&&session&&profile?.role!=='admin')state.page='home';
@@ -3614,7 +3617,7 @@ async function bootstrap(){
         await subscribeNotifications();
         await subscribeSellerChats();
         await loadSellerChats({reset:true,silent:true});
-        if(event==='PASSWORD_RECOVERY'){
+        if(event==='PASSWORD_RECOVERY'||recoveryPending()){
           state.recoveryReady=true;state.accessRecovered=false;state.modal=null;state.emailConfirmation=null;state.confirmedNotice=false;
           render();
           return;
