@@ -2479,7 +2479,6 @@ function account(){
    <section class="profile-card">
     <div class="profile-card-head"><div><span class="eyebrow">Segurança</span><h3>Acesso e senha</h3></div></div>
     <p class="small">Para trocar a senha, enviaremos um link seguro para o e-mail da sua conta.</p>
-    <div class="profile-info seller-info-view personal-info-view"><div><span>E-mail da conta</span><strong>${esc(maskEmail(session.user.email||''))}</strong></div></div>
     ${passwordLinkSentRecently()?`<div class="notice" style="margin-top:10px">Link enviado. Confira sua caixa de entrada e o spam. Você poderá pedir outro em instantes.</div>`:''}
     <div class="profile-links" style="margin-top:10px"><button class="secondary" type="button" ${passwordLinkSentRecently()?'disabled':''} onclick="openPasswordLinkConfirm()">${icon('lock','sm')}<span>Enviar link de troca</span></button></div>
     ${accountDeletionSecurityHtml()}
@@ -3217,7 +3216,7 @@ async function confirmPasswordChange(){
  if(r.error){state.modal=null;render();return toast(r.error.message||'Não foi possível mudar a senha.');}
  await sb.rpc('notify_password_changed').catch(()=>{});state.modal=null;clearCurrentFormDraft();changingPassword=false;saveNavigation();toast('Senha alterada com sucesso.');render();
 }
-function passwordConfirmModal(){return `<div class="modalback chat-confirm-back" onclick="if(event.target===this){state.modal=null;render()}"><div class="modal chat-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="passwordConfirmTitle"><div class="sectionhead"><div><div class="eyebrow">Segurança</div><h2 id="passwordConfirmTitle">Enviar link de troca?</h2></div><button type="button" class="iconbtn" onclick="state.modal=null;render()" aria-label="Fechar">${icon('x')}</button></div><p class="chat-confirm-text">Enviaremos um link seguro para ${esc(maskEmail(session?.user?.email||''))}. A senha só muda depois de abrir o link e definir a nova senha.</p><div class="actions chat-confirm-actions"><button type="button" class="secondary" onclick="state.modal=null;render()">Cancelar</button><button type="button" class="primary" onclick="sendPasswordLink()">Enviar link</button></div></div></div>`}
+function passwordConfirmModal(){return `<div class="modalback chat-confirm-back" onclick="if(event.target===this){state.modal=null;render()}"><div class="modal chat-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="passwordConfirmTitle"><div class="sectionhead"><div><div class="eyebrow">Segurança</div><h2 id="passwordConfirmTitle">Enviar link de troca?</h2></div><button type="button" class="iconbtn" onclick="state.modal=null;render()" aria-label="Fechar">${icon('x')}</button></div><p class="chat-confirm-text">Enviaremos um link seguro para o e-mail da sua conta. A senha só muda depois de abrir o link e definir a nova senha.</p><div class="actions chat-confirm-actions"><button type="button" class="secondary" onclick="state.modal=null;render()">Cancelar</button><button type="button" class="primary" onclick="sendPasswordLink()">Enviar link</button></div></div></div>`}
 async function requestSeller(){if(guardAccountDeletion())return;if(profile?.role!=='client')return;const type=$('sellerRequestType')?.value.trim()||'';if(!type)return toast('Informe o tipo de produto que pretende vender.');if(mySellerRequest?.status==='pending')return toast('Sua solicitação já está em análise.');const r=await sb.from('seller_requests').insert({user_id:profile.id,product_type:type});if(r.error)return toast(r.error.message.includes('duplicate')?'Sua solicitação já está pendente.':r.error.message);clearCurrentFormDraft();state.modal=null;saveNavigation();await refresh();toast('Solicitação enviada à Gestão. Aguarde a análise.')}
 function openSellerReject(id){state.modal={type:'sellerReject',id};saveNavigation();render()}
 async function submitSellerReject(id){const reason=$('moderationReason')?.value.trim()||'';if(!reason)return toast('Informe o motivo da recusa.');const r=await sb.rpc('review_seller_request',{p_request_id:id,p_approve:false,p_reason:reason});if(r.error)return toast(r.error.message||'Não foi possível recusar a solicitação.');state.modal=null;await refresh();toast('Solicitação recusada. O motivo foi enviado ao usuário.')}
@@ -3488,7 +3487,7 @@ async function resendConfirmationFromPage(){
 
 function recoveryPage(){return `<section class="panel recovery-page" style="max-width:720px;margin:30px auto"><div class="profile-hero" style="margin-bottom:18px"><div class="profile-avatar">${icon('lock','lg')}</div><div><div class="eyebrow">Recuperação de acesso</div><h1 style="margin:2px 0 3px">Definir nova senha</h1><p class="small">Escolha uma nova senha para voltar a acessar sua conta com segurança.</p></div></div><div class="notice">Use pelo menos 6 caracteres. Esta senha será salva somente na sua conta.</div>${passwordField('recoveryPass','Nova senha','Mínimo de 6 caracteres','new-password')}${passwordField('recoveryPass2','Confirmar nova senha','Repita a nova senha','new-password')}<button type="button" class="primary" style="width:100%" onclick="saveRecoveryPassword()">Salvar nova senha</button><button type="button" class="ghost" style="width:100%;margin-top:8px" onclick="cancelRecovery()">Cancelar e sair</button></section>`}
 async function cancelRecovery(){clearRecoveryPending();state.recoveryReady=false;await sb.auth.signOut().catch(()=>{});session=null;profile=null;history.replaceState({},document.title,location.pathname);state.page='home';state.modal='auth';state.authMode='login';render()}
-async function saveRecoveryPassword(){if(!session)return toast('A sessão de recuperação não está disponível. Solicite um novo link.');const a=$('recoveryPass')?.value||'',b=$('recoveryPass2')?.value||'';if(a.length<6)return toast('Use uma senha com pelo menos 6 caracteres.');if(a!==b)return toast('As senhas não conferem.');const r=await sb.auth.updateUser({password:a});if(r.error)return toast(r.error.message||'Não foi possível alterar a senha.');await sb.rpc('notify_password_changed').catch(()=>{});clearRecoveryPending();state.recoveryReady=false;await sb.auth.signOut().catch(()=>{});session=null;profile=null;history.replaceState({},document.title,location.pathname);state.page='home';state.modal='auth';state.authMode='login';render();toast('Senha alterada. Entre com a nova senha.')}
+async function saveRecoveryPassword(){if(!session)return toast('A sessão de recuperação não está disponível. Solicite um novo link.');const a=$('recoveryPass')?.value||'',b=$('recoveryPass2')?.value||'';if(a.length<6)return toast('Use uma senha com pelo menos 6 caracteres.');if(a!==b)return toast('As senhas não conferem.');const r=await sb.auth.updateUser({password:a});if(r.error)return toast(r.error.message||'Não foi possível alterar a senha.');await sb.rpc('notify_password_changed').catch(()=>{});clearRecoveryPending();state.recoveryReady=false;await sb.auth.signOut({scope:'others'}).catch(()=>{});history.replaceState({},document.title,location.pathname);state.page='account';state.modal=null;await loadProfile().catch(()=>{});render();toast('Senha alterada com sucesso.')}
 
 const TAB_SCROLL_SELECTORS=['.tabs','.admin-tabs','.seller-tabs','.chat-section-tabs','.seller-follow-tabs','.catalog-categories','.category-tabs'];
 function captureTabScroll(){
@@ -3593,7 +3592,6 @@ async function bootstrap(){
   const sessionResult=await sb.auth.getSession();
   initialSession=sessionResult.data.session||null;
   session=initialSession;
-  if(session&&recoveryPending())state.recoveryReady=true;
   if(session){const valid=await loadProfile();if(!valid){appBooting=false;return;}}
   if(state.page==='admin'&&session&&profile?.role!=='admin')state.page='home';
   if(state.page==='supportCenter'&&session&&profile?.role!=='admin')state.page='home';
@@ -3623,7 +3621,7 @@ async function bootstrap(){
         await subscribeNotifications();
         await subscribeSellerChats();
         await loadSellerChats({reset:true,silent:true});
-        if(event==='PASSWORD_RECOVERY'||recoveryPending()){
+        if(event==='PASSWORD_RECOVERY'){
           state.recoveryReady=true;state.accessRecovered=false;state.modal=null;state.emailConfirmation=null;state.confirmedNotice=false;
           render();
           return;
