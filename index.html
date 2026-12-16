@@ -3201,7 +3201,7 @@ async function saveProfile(){if(guardAccountDeletion())return;const name=$('accN
 function maskEmail(email){const [u,d]=String(email).split('@');if(!d)return email;return (u.slice(0,1)||'')+'•••@'+d}
 function passwordLinkSentRecently(){try{const t=Number(localStorage.getItem('zayron_password_link_sent')||0);return t&&Date.now()-t<60000}catch{return false}}
 function openPasswordLinkConfirm(){if(passwordLinkSentRecently())return toast('Aguarde um instante para pedir outro link.');state.modal={type:'passwordConfirm'};render()}
-async function sendPasswordLink(){const email=session?.user?.email;if(!email)return toast('E-mail da conta não encontrado.');markRecoveryPending();const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:APP_URL+'?recovery=1'});state.modal=null;if(r.error){render();return toast(authEmailError(r.error,'Não foi possível enviar o link.'))}try{localStorage.setItem('zayron_password_link_sent',String(Date.now()))}catch{}render();setTimeout(()=>render(),61000);toast('Link enviado. Confira sua caixa de entrada e o spam.')}
+async function sendPasswordLink(){const email=session?.user?.email;if(!email)return toast('E-mail da conta não encontrado.');markRecoveryPending();const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:APP_URL+'?recovery=1&keep=1'});state.modal=null;if(r.error){render();return toast(authEmailError(r.error,'Não foi possível enviar o link.'))}try{localStorage.setItem('zayron_password_link_sent',String(Date.now()))}catch{}render();setTimeout(()=>render(),61000);toast('Link enviado. Confira sua caixa de entrada e o spam.')}
 function saveProfilePassword(){
  if(!session)return toast('Você precisa estar conectado.');
  const a=$('profilePass')?.value||'',b=$('profilePass2')?.value||'';
@@ -3382,7 +3382,8 @@ function authHashParams(){
 function markRecoveryPending(){try{sessionStorage.setItem('zayron_recovery_pending',String(Date.now()))}catch{}}
 function recoveryPending(){try{const t=Number(sessionStorage.getItem('zayron_recovery_pending')||0);return t&&Date.now()-t<60*60*1000}catch{return false}}
 function clearRecoveryPending(){try{sessionStorage.removeItem('zayron_recovery_pending')}catch{}}
-function setRecoveryLock(uid){try{sessionStorage.setItem('zayron_recovery_lock',JSON.stringify({uid:uid||'',ts:Date.now()}))}catch{}}
+function setRecoveryLock(uid,keep){try{sessionStorage.setItem('zayron_recovery_lock',JSON.stringify({uid:uid||'',keep:!!keep,ts:Date.now()}))}catch{}}
+function recoveryKeepSession(){try{return !!JSON.parse(sessionStorage.getItem('zayron_recovery_lock')||'null')?.keep}catch{return false}}
 function recoveryLockActive(uid){try{const l=JSON.parse(sessionStorage.getItem('zayron_recovery_lock')||'null');return !!(l&&Date.now()-l.ts<60*60*1000&&(!l.uid||!uid||l.uid===uid))}catch{return false}}
 function clearRecoveryLock(){try{sessionStorage.removeItem('zayron_recovery_lock')}catch{}}
 function friendlyAuthConfirmationError(code,description){
@@ -3489,7 +3490,7 @@ async function resendConfirmationFromPage(){
 }
 
 function recoveryPage(){return `<section class="panel recovery-page" style="max-width:720px;margin:30px auto"><div class="profile-hero" style="margin-bottom:18px"><div class="profile-avatar">${icon('lock','lg')}</div><div><div class="eyebrow">Recuperação de acesso</div><h1 style="margin:2px 0 3px">Definir nova senha</h1><p class="small">Escolha uma nova senha para voltar a acessar sua conta com segurança.</p></div></div><div class="notice">Use pelo menos 6 caracteres. Esta senha será salva somente na sua conta.</div>${passwordField('recoveryPass','Nova senha','Mínimo de 6 caracteres','new-password')}${passwordField('recoveryPass2','Confirmar nova senha','Repita a nova senha','new-password')}<button type="button" class="primary" style="width:100%" onclick="saveRecoveryPassword()">Salvar nova senha</button><button type="button" class="ghost" style="width:100%;margin-top:8px" onclick="cancelRecovery()">Cancelar</button></section>`}
-async function cancelRecovery(){clearRecoveryPending();clearRecoveryLock();state.recoveryReady=false;history.replaceState({},document.title,location.pathname);state.page=session?'account':'home';state.modal=null;if(session)await loadProfile().catch(()=>{});render();toast('Troca de senha cancelada.')}
+async function cancelRecovery(){const keep=recoveryKeepSession();clearRecoveryPending();clearRecoveryLock();state.recoveryReady=false;history.replaceState({},document.title,location.pathname);if(keep&&session){state.page='account';state.modal=null;await loadProfile().catch(()=>{});render();toast('Troca de senha cancelada.')}else{await sb.auth.signOut().catch(()=>{});session=null;profile=null;state.page='home';state.modal='auth';state.authMode='login';render();toast('Troca de senha cancelada. Entre com sua senha.')}}
 async function saveRecoveryPassword(){if(!session)return toast('A sessão de recuperação não está disponível. Solicite um novo link.');const a=$('recoveryPass')?.value||'',b=$('recoveryPass2')?.value||'';if(a.length<6)return toast('Use uma senha com pelo menos 6 caracteres.');if(a!==b)return toast('As senhas não conferem.');const r=await sb.auth.updateUser({password:a});if(r.error)return toast(r.error.message||'Não foi possível alterar a senha.');await sb.rpc('notify_password_changed').catch(()=>{});clearRecoveryPending();clearRecoveryLock();state.recoveryReady=false;history.replaceState({},document.title,location.pathname);state.page='account';state.modal=null;await loadProfile().catch(()=>{});render();toast('Senha alterada com sucesso.')}
 
 const TAB_SCROLL_SELECTORS=['.tabs','.admin-tabs','.seller-tabs','.chat-section-tabs','.seller-follow-tabs','.catalog-categories','.category-tabs'];
@@ -3566,7 +3567,7 @@ async function handleRecovery(){
  if(type==='recovery'||params.get('recovery')==='1'||(params.get('code')&&recoveryPending())){markRecoveryPending();
   const s=await sb.auth.getSession();
   if(!s.data.session){state.recoveryReady=false;render();return true}
-  session=s.data.session;setRecoveryLock(session.user.id);await loadProfile();
+  session=s.data.session;setRecoveryLock(session.user.id,params.get('keep')==='1');await loadProfile();
   state.recoveryReady=true;state.accessRecovered=false;state.modal=null;state.emailConfirmation=null;
   render();
   return true;
@@ -3626,7 +3627,7 @@ async function bootstrap(){
         await subscribeSellerChats();
         await loadSellerChats({reset:true,silent:true});
         if(event==='PASSWORD_RECOVERY'){
-          setRecoveryLock(sess?.user?.id);state.recoveryReady=true;state.accessRecovered=false;state.modal=null;state.emailConfirmation=null;state.confirmedNotice=false;
+          setRecoveryLock(sess?.user?.id,authHashParams().get('keep')==='1'||recoveryKeepSession());state.recoveryReady=true;state.accessRecovered=false;state.modal=null;state.emailConfirmation=null;state.confirmedNotice=false;
           render();
           return;
         }
