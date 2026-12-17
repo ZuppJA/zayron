@@ -1364,7 +1364,7 @@ function adminDetailActions(p){const mod=moderationStatus(p);if(mod==='pending_r
 function favoriteButton(id){if(profile?.role==='admin')return '';return `<button class="favorite-btn ${isFavorite(id)?'active':''}" aria-label="${isFavorite(id)?'Remover dos favoritos':'Adicionar aos favoritos'}" onclick="event.stopPropagation();toggleFavorite('${id}')">${icon('heart','sm')}</button>`}
 function slugify(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70)}
 async function loadAll(){
-  const [catRes,prodRes,sellerRes]=await Promise.all([
+  await loadVerified();const [catRes,prodRes,sellerRes]=await Promise.all([
     sb.from('categories').select('id,name,active').order('name'),
     sb.from('products').select('id,seller_id,category_id,name,price,sale_price,stock,discount_percent,description,active,publication_status,moderation_status,moderation_note,featured,whatsapp,affiliate_url,created_at,updated_at').order('created_at',{ascending:false}),
     sb.from('public_profiles').select('id,name,surname,whatsapp,seller_display_name,seller_whatsapp,seller_description,seller_avatar_url,role,status').eq('role','seller').eq('status','active').order('name')
@@ -2858,7 +2858,8 @@ function notificationTypeLabel(type){
  return map[type]||'Notificação';
 }
 function notificationIcon(type){return {seller_request_approved:'store',seller_request_rejected:'store',category_request_approved:'grid',category_request_rejected:'grid',product_review_approved:'check',product_review_rejected:'alertTriangle',product_suspended:'eyeoff',product_reactivated:'eye',product_added_to_cart:'bag',product_price_changed:'tag',new_user:'user',account_suspended:'shield',account_confirmed:'shield',admin_announcement:'bell',admin_seller_announcement:'store',admin_user_message:'mail',seller_new_comment:'comment',seller_new_follower:'heart',seller_product_out_of_stock:'box',seller_low_stock:'alertTriangle',seller_chat_message:'messageCircle',support_message:'comment',admin_new_product:'box',admin_seller_request_new:'store',admin_category_request_new:'grid',password_changed:'lock',account_deletion_requested:'alertTriangle',account_deletion_cancelled:'check',account_deletion_completed:'shield',push_test:'bell'}[type]||'bell';}
-function notificationActionLabel(n){const d=n.data||{};if(d.product_id){if(profile?.role==='seller'&&['product_suspended','product_reactivated','product_review_approved','product_review_rejected','product_added_to_cart','seller_product_out_of_stock','seller_low_stock'].includes(n.type))return 'Ver área do vendedor';return 'Ver produto';}if(['seller_chat_message','support_message'].includes(n.type)&&d.chat_id)return profile?.role==='admin'?'Central de Suporte':'Abrir atendimento';if(n.type==='seller_request_approved')return 'Ver área do vendedor';if(['category_request_approved','category_request_rejected'].includes(n.type)&&profile?.role==='seller')return 'Ver área do vendedor';if(profile?.role!=='admin'&&['account_suspended','account_deletion_requested'].includes(n.type))return 'Abrir conversa';if(profile?.role==='admin'&&['account_deletion_requested','account_deletion_cancelled'].includes(n.type))return 'Ver usuário';if(profile?.role==='admin'&&['new_user','account_suspended','admin_new_product','admin_seller_request_new','admin_category_request_new','account_deletion_completed'].includes(n.type))return 'Ver Gestão';return '';}
+function notificationActionLabel(n){const d=n.data||{};if(d.product_id){if(profile?.role==='seller'&&['product_suspended','product_reactivated','product_review_approved','product_review_rejected','product_added_to_cart','seller_product_out_of_stock','seller_low_stock'].includes(n.type))return 'Ver área do vendedor';return 'Ver produto';}if(['seller_chat_message','support_message'].includes(n.type)&&d.chat_id)return profile?.role==='admin'?'Central de Suporte':'Abrir atendimento';if(profile?.role==='seller'&&/verif/.test(n.type||'')){await loadVerified();return openSellerShop(profile.id);}
+ if(n.type==='seller_request_approved')return 'Ver área do vendedor';if(['category_request_approved','category_request_rejected'].includes(n.type)&&profile?.role==='seller')return 'Ver área do vendedor';if(profile?.role!=='admin'&&['account_suspended','account_deletion_requested'].includes(n.type))return 'Abrir conversa';if(profile?.role==='admin'&&['account_deletion_requested','account_deletion_cancelled'].includes(n.type))return 'Ver usuário';if(profile?.role==='admin'&&['new_user','account_suspended','admin_new_product','admin_seller_request_new','admin_category_request_new','account_deletion_completed'].includes(n.type))return 'Ver Gestão';return '';}
 async function openNotification(id){
  const n=notifications.find(x=>x.id===id);if(!n)return;
  if(session && !n.read_at){
@@ -2876,6 +2877,7 @@ async function openNotification(id){
   state.activeSection=d.conversation_type==='seller_customer'?'sellers':'support';state.selectedConversationId=d.chat_id;go('sellerChats');setTimeout(()=>openSellerChatById(d.chat_id).catch(()=>{}),0);return;
  }
  if(profile?.role!=='admin'&&['account_suspended','account_deletion_requested'].includes(n.type)){const d=n.data||{};if(d.chat_id){state.activeSection='support';state.selectedConversationId=d.chat_id;go('sellerChats');setTimeout(()=>openSellerChatById(d.chat_id).catch(()=>{}),0);return;}state.activeSection='support';return go('support');}
+ if(profile?.role==='seller'&&/verif/.test(n.type||'')){await loadVerified();return openSellerShop(profile.id);}
  if(n.type==='seller_request_approved'){await refresh();return go('seller');}
  if(['category_request_approved','category_request_rejected'].includes(n.type)&&profile?.role==='seller')return go('seller');
  if(profile?.role==='admin'){
@@ -4585,5 +4587,18 @@ header.top{position:relative;z-index:80}
 @media(max-width:540px){.drawer-back{top:53px!important}}
 </style>
 <style>.drawer-back{visibility:hidden}.drawer-back.open{visibility:visible}</style>
+<style>
+html,body{overflow-x:clip!important}
+.top{position:sticky!important;top:0!important;z-index:80!important}
+.menu-btn{background:transparent!important}
+.menu-btn span{height:1.6px!important}
+.seller-follow-item .actions button,.seller-public-actions button,.detail-seller-actions button,.seller-mini-section .ghost{padding:7px 12px!important;font-size:.85rem!important;border-radius:999px!important}
+.seller-follow-item .actions .ghost,.seller-public-actions .secondary{background:transparent!important;border:1px solid var(--line)!important}
+.grid{gap:14px!important}
+.panel,.seller,.cart-seller-panel,.seller-follow-item,.comment-form{margin-bottom:14px}
+.sectionhead{margin:20px 0 12px}
+.actions{gap:10px}
+.profile-info>div,.seller-info-view>div{padding:10px 0}
+</style>
 </body></html>
 
