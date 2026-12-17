@@ -2876,7 +2876,7 @@ async function openNotification(id){
   state.activeSection=d.conversation_type==='seller_customer'?'sellers':'support';state.selectedConversationId=d.chat_id;go('sellerChats');setTimeout(()=>openSellerChatById(d.chat_id).catch(()=>{}),0);return;
  }
  if(profile?.role!=='admin'&&['account_suspended','account_deletion_requested'].includes(n.type)){const d=n.data||{};if(d.chat_id){state.activeSection='support';state.selectedConversationId=d.chat_id;go('sellerChats');setTimeout(()=>openSellerChatById(d.chat_id).catch(()=>{}),0);return;}state.activeSection='support';return go('support');}
- if(profile?.role==='seller'&&/verif/.test(n.type||'')){await loadVerified();return openSellerShop(profile.id);}
+ if(profile?.role==='seller'&&/verif/.test(n.type||'')){await loadVerified();return openSellerPreview();}
  if(n.type==='seller_request_approved'){await refresh();return go('seller');}
  if(['category_request_approved','category_request_rejected'].includes(n.type)&&profile?.role==='seller')return go('seller');
  if(profile?.role==='admin'){
