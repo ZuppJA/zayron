@@ -1620,7 +1620,7 @@ function selectedConversationFromAnywhere(id=state.selectedConversationId){
   for(const c of Object.values(state.chatSectionCache||{})){const row=(c?.rows||[]).find(x=>x.id===id);if(row){state.selectedConversation=row;return row;}}
   return null;
 }
-function chatCurrent(){return selectedConversationFromAnywhere()}
+function chatCurrent(){if(state.adminChatDraft&&state.selectedConversation)return state.selectedConversation;return selectedConversationFromAnywhere()}
 function syncChatShellDom(){
   const page=document.querySelector('.chat-page');
   const workspace=document.querySelector('.chat-workspace');
