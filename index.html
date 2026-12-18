@@ -1397,7 +1397,7 @@ function cartUnselectedSet(){try{return new Set(JSON.parse(localStorage.getItem(
 function isCartSelected(id){return !cartUnselectedSet().has(id)}
 function toggleCartSelected(id,on){const u=cartUnselectedSet();if(on)u.delete(id);else u.add(id);localStorage.setItem(cartUnselectedKey(),JSON.stringify([...u]));render()}
 function toggleSelectAllCart(on){localStorage.setItem(cartUnselectedKey(),JSON.stringify(on?[]:cart.map(x=>x.product_id)));render()}
-function bagIcon(inbag){return `<span class="bag-ico">${icon('bag','sm')}<span class="bag-badge">${inbag?'<svg viewBox="0 0 24 24" fill="none" stroke="#101010" stroke-width="3.4" stroke-linecap="square"><path d="M4 13l5 5L20 6"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="#101010" stroke-width="3.4" stroke-linecap="square"><path d="M12 4v16M4 12h16"/></svg>'}</span></span>`}
+function bagIcon(inbag){return `<span class="bag-ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square"><path d="M5 8h14l-1.2 12.2a1.8 1.8 0 0 1-1.8 1.6H8a1.8 1.8 0 0 1-1.8-1.6L5 8Z"/><path d="M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10"/></svg><span class="bag-badge">${inbag?'<svg viewBox="0 0 24 24" fill="none" stroke="#101010" stroke-width="3.4" stroke-linecap="square"><path d="M4 13l5 5L20 6"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="#101010" stroke-width="3.4" stroke-linecap="square"><path d="M12 4v16M4 12h16"/></svg>'}</span></span>`}
 function bagButton(p,fromDetail){if(profile?.role==='admin'||(profile?.role==='seller'&&p.seller_id===profile.id))return '';const inbag=inCart(p.id);return `<button class="bag-btn" aria-label="${inbag?'Na sacola':'Adicionar à sacola'}" onclick="event.stopPropagation();${inbag?`openCartQty('${p.id}')`:`addCart('${p.id}',this,${fromDetail?'state.detailQty||1':'1'})`}">${bagIcon(inbag)}</button>`}
 function openCartQty(id){state.modal={type:'cartQty',id};render()}
 function cartQtyModal(){const p=getProduct(state.modal.id),x=cart.find(c=>c.product_id===p.id);if(!p||!x)return '';return `<div class="modalback" onclick="if(event.target===this){state.modal=null;render()}"><div class="modal" style="max-width:380px"><div class="sectionhead"><div><h2>Quantidade</h2><div class="small">${esc(p.name)}</div></div><button class="iconbtn" onclick="state.modal=null;render()">${icon('x')}</button></div><div style="display:flex;align-items:center;gap:14px;justify-content:center;font-size:1.2rem"><button class="ghost" onclick="changeQty('${p.id}',-1)">−</button><b>${x?.quantity||0}</b><button class="ghost" onclick="changeQty('${p.id}',1)">+</button></div><div class="actions" style="margin-top:16px"><button class="ghost" onclick="changeQty('${p.id}',-999);state.modal=null">Remover da sacola</button><button class="primary" onclick="state.modal=null;go('cart')">Ver sacola</button></div></div></div>`}
@@ -4660,8 +4660,8 @@ html,body{overflow-x:clip!important}
 .bag-btn{position:absolute;top:10px;right:102px;width:38px;height:38px;border-radius:50%;background:rgba(251,247,240,.94);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--muted);z-index:3}
 .card .bag-btn{right:56px}
 .bag-ico{position:relative;display:inline-flex}
-.bag-badge{position:absolute;right:-5px;bottom:-3px;width:14px;height:14px;border-radius:50%;border:1.7px solid #101010;background:transparent;display:flex;align-items:center;justify-content:center}
-.bag-badge svg{width:8px;height:8px}.bag-btn svg{width:19px;height:19px}
+.bag-badge{position:absolute;right:-6px;bottom:-4px;width:13px;height:13px;border-radius:50%;border:1.7px solid #101010;background:transparent;display:flex;align-items:center;justify-content:center}
+.bag-badge svg{width:7px;height:7px}.bag-btn svg{width:19px;height:19px}
 .detail-qty{display:flex;align-items:center;gap:12px;margin:12px 0}
 .cart-select-all{display:flex;gap:8px;align-items:center;margin:0 0 12px;font-weight:700}
 .cart-item-row{gap:10px}
