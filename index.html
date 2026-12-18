@@ -1625,7 +1625,7 @@ function syncChatShellDom(){
   const page=document.querySelector('.chat-page');
   const workspace=document.querySelector('.chat-workspace');
   if(!page||!workspace)return;
-  const selected=!!(state.selectedConversationId||state.supportDraft||state.sellerChatDraft);
+  const selected=!!(state.selectedConversationId||state.supportDraft||state.sellerChatDraft||state.adminChatDraft);
   page.classList.toggle('with-chat',selected);
   workspace.classList.toggle('has-selection',selected);
   if(state.page==='sellerChats'||state.page==='supportCenter'){
